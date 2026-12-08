@@ -110,6 +110,31 @@ export interface SourceState {
   ok: boolean;
   mode: "live" | "snapshot" | "off";
   error?: string;
+  at?: string; // when this source was last fetched (ISO)
+}
+
+export interface ReplyItem {
+  id: string;
+  threadId: string;
+  at: string; // ISO
+  fromEmail: string;
+  fromName: string;
+  subject: string;
+  preview: string;
+  body: string;
+  campaignId: string;
+  campaignCode: string;
+  auto: boolean; // out-of-office / automatic reply
+  unread: boolean;
+  interest: number | null; // Instantly AI interest: 1 positive, -1 negative, 0 neutral
+}
+
+export interface Pace {
+  last7PerDay: number;
+  daysLeft: number;
+  projected: number; // projected cycle total at the 7-day pace
+  projectedPct: number;
+  cycleEnd: string;
 }
 
 export interface Dashboard {
@@ -134,4 +159,7 @@ export interface Dashboard {
   drift: DriftCheck[];
   capacity: Capacity;
   unmatchedInstantly: { name: string; status: string; sent: number }[];
+  replies: ReplyItem[];
+  replyStats: { real: number; auto: number; unreadReal: number; positive: number; last24h: number };
+  pace: Pace | null;
 }

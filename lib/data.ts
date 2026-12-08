@@ -1,8 +1,9 @@
 import { cfg, instantlyConfigured, sheetsConfigured } from "./config";
 import * as inst from "./instantly";
+import { fetchReplies } from "./replies";
 import { loadSheetsLive, snapshotBundle, type SheetsBundle } from "./sheets";
 import type {
-  Alert, Campaign, Capacity, Dashboard, DailyPoint, DriftCheck, FollowUpSection, InstantlyLive, Level, SourceState,
+  Alert, Campaign, Capacity, Dashboard, DailyPoint, DriftCheck, FollowUpSection, InstantlyLive, Level, Pace, ReplyItem, SourceState,
 } from "./types";
 
 const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
@@ -28,7 +29,7 @@ function cycleStart(): Date {
 const iso = (d: Date) => d.toISOString();
 const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
-async function loadSheets(): Promise<{ bundle: SheetsBundle; state: SourceState }> {
+async function loadSheetsRaw(): Promise<{ bundle: SheetsBundle; state: SourceState }> {
   if (!sheetsConfigured()) {
     return { bundle: snapshotBundle(), state: { configured: false, ok: true, mode: "snapshot" } };
   }
@@ -39,9 +40,28 @@ async function loadSheets(): Promise<{ bundle: SheetsBundle; state: SourceState 
   }
 }
 
+/** Small TTL cache that shares one in-flight request and keeps the last good value if a refresh fails. */
+function cached<T>(ttlMs: number, fn: () => Promise<T>, keep?: (v: T) => boolean) {
+  let last: { at: number; v: T } | null = null;
+  let good: T | null = null;
+  let inflight: Promise<T> | null = null;
+  return async (force = false): Promise<T> => {
+    if (!force && last && Date.now() - last.at < ttlMs) return last.v;
+    inflight ??= fn()
+      .then((v) => {
+        if (!keep || keep(v)) good = v;
+        const out = keep && !keep(v) && good ? good : v;
+        last = { at: Date.now(), v: out };
+        return out;
+      })
+      .finally(() => { inflight = null; });
+    return inflight;
+  };
+}
+
 interface InstantlyBundle { campaigns: InstantlyLive[]; capacity: Partial<Capacity> }
 
-async function loadInstantly(): Promise<{ data: InstantlyBundle | null; state: SourceState }> {
+async function loadInstantlyRaw(): Promise<{ data: InstantlyBundle | null; state: SourceState }> {
   if (!instantlyConfigured()) return { data: null, state: { configured: false, ok: false, mode: "off" } };
   try {
     const campaigns = await inst.fetchCampaigns();
@@ -81,6 +101,19 @@ async function loadInstantly(): Promise<{ data: InstantlyBundle | null; state: S
     return { data: null, state: { configured: true, ok: false, mode: "off", error: msg(e) } };
   }
 }
+
+const loadSheets = cached(30_000, async () => {
+  const r = await loadSheetsRaw();
+  return { ...r, state: { ...r.state, at: new Date().toISOString() } };
+});
+const loadInstantly = cached(10_000, async () => {
+  const r = await loadInstantlyRaw();
+  return { ...r, state: { ...r.state, at: new Date().toISOString() } };
+});
+const loadRepliesRaw = cached(20_000, async (): Promise<ReplyItem[] | null> => {
+  if (!instantlyConfigured()) return null;
+  try { return await fetchReplies(new Map()); } catch { return null; }
+}, (v) => v !== null);
 
 function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { campaigns: Campaign[]; unmatched: Dashboard["unmatchedInstantly"] } {
   const liveByCode = new Map<string, InstantlyLive>();
@@ -146,7 +179,7 @@ function buildDrift(bundle: SheetsBundle, campaigns: Campaign[]): DriftCheck[] {
 
 function buildAlerts(args: {
   campaigns: Campaign[]; followups: FollowUpSection[]; drift: DriftCheck[]; capacity: Capacity;
-  sheets: SourceState; instantly: SourceState;
+  sheets: SourceState; instantly: SourceState; unreadReal?: number; pace?: Pace | null;
 }): Alert[] {
   const { campaigns, followups, drift, capacity, sheets, instantly } = args;
   const out: Alert[] = [];
@@ -171,6 +204,9 @@ function buildAlerts(args: {
     out.push({ level: "warn", title: `${capacity.mailboxes.problem} mailbox(es) not active`, detail: `${capacity.mailboxes.ok} of ${capacity.mailboxes.total} are active.`, where: "Instantly mailboxes" });
   }
 
+  if (args.unreadReal) out.push({ level: "warn", title: `${args.unreadReal} unread real repl${args.unreadReal > 1 ? "ies" : "y"} in Instantly`, detail: "Open Replies below and answer from Gmail.", where: "Replies" });
+  if (args.pace && args.pace.projectedPct >= 100) out.push({ level: "warn", title: `At this pace you hit the monthly limit before ${args.pace.cycleEnd}`, detail: `${args.pace.last7PerDay} emails/day lately, projected ${args.pace.projected} of ${capacity.limit}.`, where: "Instantly plan" });
+
   for (const sec of followups) {
     for (const it of sec.items) {
       if (it.status.startsWith("OWNER")) out.push({ level: "warn", title: `Needs you: ${it.who}${it.company && it.company !== "-" ? " (" + it.company + ")" : ""}`, detail: it.next || it.what, where: "Follow-ups" });
@@ -185,8 +221,18 @@ function buildAlerts(args: {
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
-async function build(): Promise<Dashboard> {
-  const [{ bundle, state: sheetsState }, { data: li, state: instState }] = await Promise.all([loadSheets(), loadInstantly()]);
+function buildPace(capacity: Capacity): Pace | null {
+  if (capacity.cycleSent === null || capacity.daily.length < 7) return null;
+  const last7 = capacity.daily.slice(-7).reduce((a, p) => a + p.sent, 0) / 7;
+  const start = new Date(capacity.cycleStart + "T00:00:00Z");
+  const end = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth() + 1, start.getUTCDate()));
+  const daysLeft = Math.max(0, Math.ceil((end.getTime() - Date.now()) / 86400_000));
+  const projected = Math.round(capacity.cycleSent + last7 * daysLeft);
+  return { last7PerDay: Math.round(last7), daysLeft, projected, projectedPct: pct(projected, capacity.limit), cycleEnd: end.toISOString().slice(0, 10) };
+}
+
+async function build(force = false): Promise<Dashboard> {
+  const [{ bundle, state: sheetsState }, { data: li, state: instState }, rawReplies] = await Promise.all([loadSheets(force), loadInstantly(force), loadRepliesRaw(force)]);
   const { campaigns, unmatched } = mergeCampaigns(bundle, li?.campaigns ?? null);
 
   const capacity: Capacity = {
@@ -206,6 +252,17 @@ async function build(): Promise<Dashboard> {
   const bounces = sum((c) => c.bounces);
   const base = sum((c) => c.started ?? c.perStep[0] ?? 0, firstTouch) || sent;
 
+  const codeById = new Map((li?.campaigns ?? []).map((c) => [c.id, codeOf(c.name)] as const));
+  const inbox = (rawReplies ?? []).map((r) => ({ ...r, campaignCode: codeById.get(r.campaignId) ?? "" }));
+  const real = inbox.filter((r) => !r.auto);
+  const replyStats = {
+    real: real.length,
+    auto: inbox.length - real.length,
+    unreadReal: real.filter((r) => r.unread).length,
+    positive: real.filter((r) => (r.interest ?? 0) > 0).length,
+    last24h: real.filter((r) => Date.now() - new Date(r.at).getTime() < 86400_000).length,
+  };
+
   return {
     generatedAt: new Date().toISOString(),
     sources: { instantly: instState, sheets: sheetsState },
@@ -220,19 +277,22 @@ async function build(): Promise<Dashboard> {
     followups: bundle.followups,
     status: bundle.status,
     insights: bundle.control.insights,
-    alerts: buildAlerts({ campaigns, followups: bundle.followups, drift, capacity, sheets: sheetsState, instantly: instState }),
+    alerts: buildAlerts({ campaigns, followups: bundle.followups, drift, capacity, sheets: sheetsState, instantly: instState, unreadReal: replyStats.unreadReal, pace: buildPace(capacity) }),
     drift,
     capacity,
     unmatchedInstantly: unmatched,
+    replies: inbox,
+    replyStats,
+    pace: buildPace(capacity),
   };
 }
 
 let cache: { at: number; value: Dashboard } | null = null;
 let inflight: Promise<Dashboard> | null = null;
 
-/** 45-second cache so many open tabs do not hammer Instantly or Google. */
+/** Each source has its own short cache (Instantly 10s, Sheets 30s, replies 20s); the assembled page is reused for 3s. */
 export async function getDashboard(fresh = false): Promise<Dashboard> {
-  if (!fresh && cache && Date.now() - cache.at < 45_000) return cache.value;
-  inflight ??= build().then((v) => { cache = { at: Date.now(), value: v }; return v; }).finally(() => { inflight = null; });
+  if (!fresh && cache && Date.now() - cache.at < 3_000) return cache.value;
+  inflight ??= build(fresh).then((v) => { cache = { at: Date.now(), value: v }; return v; }).finally(() => { inflight = null; });
   return inflight;
 }
