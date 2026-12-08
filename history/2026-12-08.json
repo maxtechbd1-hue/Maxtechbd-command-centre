@@ -1,0 +1,1335 @@
+{
+  "generatedAt": "2026-12-08T09:53:38.534Z",
+  "sources": {
+    "instantly": {
+      "configured": true,
+      "ok": true,
+      "mode": "live"
+    },
+    "sheets": {
+      "configured": true,
+      "ok": true,
+      "mode": "live"
+    }
+  },
+  "campaigns": [
+    {
+      "code": "FRT-1",
+      "segment": "Freight",
+      "status": "ACTIVE",
+      "icp": "UK freight forwarders (Ltd/LLP/PLC, checked at Companies House). Director, owner or ops head.",
+      "scoreText": "69.2 (59-82), 135 labelled rows",
+      "scoreAvg": 69.2,
+      "tierMix": "A 15 · B 119 · C 1",
+      "pain": "Several portals and systems (customs, warehouse, tracking, accounts) and the same job data keyed in again and again.",
+      "offer": "Short outline on reply 'yes'. Start with one fixed piece: one integration or one data clean-up.",
+      "leads": 181,
+      "sent": 687,
+      "perStep": [
+        181,
+        175,
+        167,
+        164
+      ],
+      "replies": 0,
+      "bounces": 1,
+      "followupsSent": 485,
+      "followupsToGoText": "about 58 (some stop when the lead replies)",
+      "followupsToGo": 58,
+      "emails": [
+        "Day 0: 'Noticed [systems seen on your site]. Is there one job record behind all of them?' Reply 'yes' for an outline.",
+        "Day +3: short nudge. One system owns the job record, the others sync from it.",
+        "Day +7: 3-step approach (pick the master system, sync the rest, remove double entry). Offers a 2-minute video on reply 'video'.",
+        "Day +12: closing note. Reply 'later' or 'no'."
+      ],
+      "nextAction": "Watch replies daily. 119 finished leads were archived on 7 Dec.",
+      "started": 181,
+      "inInstantly": 40,
+      "autoReplies": 10,
+      "perStepSource": "instantly",
+      "live": {
+        "id": "f0fde7ea-8ab2-467b-b620-8ed14ecb7f0a",
+        "name": "FRT-1 | UK Freight Forwarders | 181",
+        "statusCode": 1,
+        "status": "ACTIVE",
+        "leads": 40,
+        "contacted": 637,
+        "started": 181,
+        "sent": 687,
+        "replies": 0,
+        "autoReplies": 10,
+        "bounces": 1,
+        "unsubscribed": 0,
+        "completed": 31,
+        "opportunities": 0,
+        "steps": [
+          181,
+          175,
+          167,
+          164
+        ]
+      },
+      "instantlyName": "FRT-1 | UK Freight Forwarders | 181",
+      "replyRate": 0,
+      "bounceRate": 0.6,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "FRT-2",
+      "segment": "Freight",
+      "status": "ACTIVE",
+      "icp": "Same as FRT-1 (newer, wider list).",
+      "scoreText": "55.9 (35-74), 90 labelled rows",
+      "scoreAvg": 55.9,
+      "tierMix": "A 0 · B 27 · C 56",
+      "pain": "Same as FRT-1.",
+      "offer": "Same as FRT-1.",
+      "leads": 106,
+      "sent": 279,
+      "perStep": [
+        106,
+        70,
+        68,
+        35
+      ],
+      "replies": 1,
+      "bounces": 0,
+      "followupsSent": 141,
+      "followupsToGoText": "about 177 (many leads started 7-8 Dec)",
+      "followupsToGo": 177,
+      "emails": [
+        "Same as FRT-1.",
+        "Same as FRT-1.",
+        "Day +7: one-page outline (no video claim).",
+        "Same as FRT-1."
+      ],
+      "nextAction": "Lower average score than FRT-1. Watch its reply rate before adding more tier C. 16 rows need relabelling in PLAN A.",
+      "started": 106,
+      "inInstantly": 71,
+      "autoReplies": 5,
+      "perStepSource": "instantly",
+      "live": {
+        "id": "ce2ffefe-be96-4722-9462-dbff9c4f3bd4",
+        "name": "FRT-2 | UK Freight Forwarders | 106",
+        "statusCode": 1,
+        "status": "ACTIVE",
+        "leads": 71,
+        "contacted": 179,
+        "started": 106,
+        "sent": 279,
+        "replies": 1,
+        "autoReplies": 5,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 6,
+        "opportunities": 0,
+        "steps": [
+          106,
+          70,
+          68,
+          35
+        ]
+      },
+      "instantlyName": "FRT-2 | UK Freight Forwarders | 106",
+      "replyRate": 0.9,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "ERP-1",
+      "segment": "ERP partners",
+      "status": "COMPLETED",
+      "icp": "UK ERP consultancies (IFS, SAP B1, Odoo, Acumatica, Dynamics 365 partners). Founder or head of delivery.",
+      "scoreText": "80.0 (75-90)",
+      "scoreAvg": 80,
+      "tierMix": "A 11 (priority label)",
+      "pain": "Integration and migration work waiting on a few senior developers.",
+      "offer": "White-label: we take one defined piece (one connector or one migration batch).",
+      "leads": 106,
+      "sent": 418,
+      "perStep": [
+        106,
+        104,
+        104,
+        104
+      ],
+      "replies": 2,
+      "bounces": 0,
+      "followupsSent": 312,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Day 0: subject changes per lead (integration capacity / connector backlog / API integrations). One observation, then the offer.",
+        "Day +4: floating back up; we can take a defined piece.",
+        "Day +9: 'one more angle', fixed small piece, short call.",
+        "Day +15: closing note. Reply 'no' to stop."
+      ],
+      "nextAction": "Paused. Restart only with a partner offer that has a price.",
+      "started": 106,
+      "inInstantly": 2,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "7756b864-6b55-469b-abf9-56da3f331ec7",
+        "name": "ERP-1 | UK ERP Consultancies | 106",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 2,
+        "contacted": 418,
+        "started": 106,
+        "sent": 418,
+        "replies": 2,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 2,
+        "opportunities": 0
+      },
+      "instantlyName": "ERP-1 | UK ERP Consultancies | 106",
+      "replyRate": 1.9,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "ERP-2",
+      "segment": "ERP partners",
+      "status": "COMPLETED",
+      "icp": "Same as ERP-1.",
+      "scoreText": "68.6 (60-82)",
+      "scoreAvg": 68.6,
+      "tierMix": "A 6 · B 6",
+      "pain": "Same as ERP-1.",
+      "offer": "Same as ERP-1.",
+      "leads": 18,
+      "sent": 64,
+      "perStep": [
+        18
+      ],
+      "replies": 0,
+      "bounces": 1,
+      "followupsSent": 46,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Same as ERP-1.",
+        "Same as ERP-1.",
+        "Same as ERP-1.",
+        "Same as ERP-1."
+      ],
+      "nextAction": "Paused with ERP-1. Follow-ups sent is worked out (64 minus 18).",
+      "started": 18,
+      "inInstantly": 2,
+      "autoReplies": 2,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "75765ec6-c394-4729-b1fb-0503a92bf758",
+        "name": "ERP-2 | UK ERP Consultancies | 18",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 2,
+        "contacted": 49,
+        "started": 18,
+        "sent": 64,
+        "replies": 0,
+        "autoReplies": 2,
+        "bounces": 1,
+        "unsubscribed": 0,
+        "completed": 2,
+        "opportunities": 0
+      },
+      "instantlyName": "ERP-2 | UK ERP Consultancies | 18",
+      "replyRate": 0,
+      "bounceRate": 5.6,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "ERP-1-FU",
+      "segment": "ERP partners",
+      "status": "COMPLETED",
+      "icp": "The first 27 ERP leads (follow-up campaign).",
+      "scoreText": "85.9 (85-100), 27 rows",
+      "scoreAvg": 85.9,
+      "tierMix": "-",
+      "pain": "Same as ERP-1.",
+      "offer": "Same as ERP-1.",
+      "leads": 27,
+      "sent": 54,
+      "perStep": [
+        27,
+        27
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 27,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Following up: ERP integration capacity'. One more angle.",
+        "Closing note.",
+        "-",
+        "-"
+      ],
+      "nextAction": "None. Leads archived on 2 Dec.",
+      "started": 27,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "723cca7b-fe83-4912-a937-defb1e467e89",
+        "name": "ERP-1-FU | Old 27 follow-ups | 27",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 54,
+        "started": 27,
+        "sent": 54,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "ERP-1-FU | Old 27 follow-ups | 27",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-1",
+      "segment": "Manufacturing / distribution",
+      "status": "COMPLETED",
+      "icp": "UK manufacturers and distributors, 51-500 staff. IT, operations or supply chain lead.",
+      "scoreText": "63.6 (60-70)",
+      "scoreAvg": 63.6,
+      "tierMix": "B 50",
+      "pain": "A backlog of integrations or data moves (ERP to warehouse, EDI, web shop).",
+      "offer": "Short call about one small fixed piece.",
+      "leads": 50,
+      "sent": 50,
+      "perStep": [
+        50
+      ],
+      "replies": 0,
+      "bounces": 1,
+      "followupsSent": 0,
+      "followupsToGoText": "0 (follow-ups ran in MFG-1-FU)",
+      "followupsToGo": 0,
+      "emails": [
+        "Single email: 'ERP integration capacity at [company]?'",
+        "-",
+        "-",
+        "-"
+      ],
+      "nextAction": "None. Leads archived on 2 Dec.",
+      "started": 50,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "18c1467e-0b1a-4093-b8a3-8d332e649ecf",
+        "name": "MFG-1 | UK Mfg/Dist | 50",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 50,
+        "started": 50,
+        "sent": 50,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 1,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "MFG-1 | UK Mfg/Dist | 50",
+      "replyRate": 0,
+      "bounceRate": 2,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-1-FU",
+      "segment": "Manufacturing / distribution",
+      "status": "COMPLETED",
+      "icp": "48 of the 50 MFG-1 leads.",
+      "scoreText": "(same leads as MFG-1)",
+      "scoreAvg": null,
+      "tierMix": "-",
+      "pain": "Same as MFG-1.",
+      "offer": "Same as MFG-1.",
+      "leads": 48,
+      "sent": 144,
+      "perStep": [
+        48,
+        48,
+        48
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 144,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Float back up in the same thread.",
+        "One more angle': integration backlog, short call.",
+        "Closing note. Reply 'no' to stop.",
+        "-"
+      ],
+      "nextAction": "None.",
+      "started": 48,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "fbf5dcc1-650a-4294-aeb9-4c38bece134c",
+        "name": "MFG-1-FU | UK Mfg/Dist follow-ups | 48",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 144,
+        "started": 48,
+        "sent": 144,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "MFG-1-FU | UK Mfg/Dist follow-ups | 48",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-2",
+      "segment": "Manufacturing / distribution",
+      "status": "COMPLETED",
+      "icp": "UK manufacturers and distributors, 51-500 staff.",
+      "scoreText": "62.1 (60-67)",
+      "scoreAvg": 62.1,
+      "tierMix": "B 18",
+      "pain": "Same as MFG-1.",
+      "offer": "Same as MFG-1.",
+      "leads": 18,
+      "sent": 18,
+      "perStep": [
+        18
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 0,
+      "followupsToGoText": "0 (follow-ups ran in MFG-2-FU)",
+      "followupsToGo": 0,
+      "emails": [
+        "Single email: 'ERP integration capacity at [company]?'",
+        "-",
+        "-",
+        "-"
+      ],
+      "nextAction": "None. Leads archived on 2 Dec.",
+      "started": 18,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "17d57a37-a151-48ac-9195-7efb6faae89b",
+        "name": "MFG-2 | UK Mfg/Dist | 18",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 18,
+        "started": 18,
+        "sent": 18,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "MFG-2 | UK Mfg/Dist | 18",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-2-FU",
+      "segment": "Manufacturing / distribution",
+      "status": "COMPLETED",
+      "icp": "The same 18 leads as MFG-2.",
+      "scoreText": "(same leads as MFG-2)",
+      "scoreAvg": null,
+      "tierMix": "-",
+      "pain": "Same as MFG-1.",
+      "offer": "Short call. No video claim.",
+      "leads": 18,
+      "sent": 54,
+      "perStep": [
+        18,
+        18,
+        18
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 54,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Float back up. Happy to jump on a short call.",
+        "One more angle': integration backlog.",
+        "Closing note. Reply 'no' to stop.",
+        "-"
+      ],
+      "nextAction": "None.",
+      "started": 18,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "d3afbeb6-ed1a-462b-856c-36551618a9a6",
+        "name": "MFG-2-FU | UK Mfg/Dist follow-ups | 18",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 36,
+        "started": 18,
+        "sent": 54,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "MFG-2-FU | UK Mfg/Dist follow-ups | 18",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-3",
+      "segment": "Manufacturing / distribution",
+      "status": "COMPLETED",
+      "icp": "Priority A manufacturers and distributors, automation and API integration angle.",
+      "scoreText": "72.8 (60-80)",
+      "scoreAvg": 72.8,
+      "tierMix": "A 20 · B 28",
+      "pain": "Repetitive order, invoice, stock and reporting work; systems that do not talk to each other.",
+      "offer": "Talk through one small fixed piece.",
+      "leads": 48,
+      "sent": 144,
+      "perStep": [
+        48,
+        48,
+        48
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 96,
+      "followupsToGoText": "0 (finished)",
+      "followupsToGo": 0,
+      "emails": [
+        "Day 0: [observation]. We automate order, invoice, stock and reporting work and build API integrations.",
+        "Day +4: first project example, e.g. web-shop orders into the ERP.",
+        "Day +10: closing note. Reply 'no' to stop.",
+        "-"
+      ],
+      "nextAction": "None. Leads can be contacted again in about 60-90 days.",
+      "started": 48,
+      "inInstantly": 0,
+      "autoReplies": 0,
+      "perStepSource": "sheet",
+      "live": {
+        "id": "2293abd6-ff15-4d53-be9c-86d27d56dd20",
+        "name": "MFG-3 | UK Mfg/Dist Priority A | 48",
+        "statusCode": 3,
+        "status": "COMPLETED",
+        "leads": 0,
+        "contacted": 75,
+        "started": 48,
+        "sent": 144,
+        "replies": 0,
+        "autoReplies": 0,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0
+      },
+      "instantlyName": "MFG-3 | UK Mfg/Dist Priority A | 48",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-4",
+      "segment": "Manufacturing / distribution",
+      "status": "ACTIVE",
+      "icp": "Priority A manufacturers and distributors using n8n, Zapier, Make or AWS signals.",
+      "scoreText": "77.6 (65-85)",
+      "scoreAvg": 77.6,
+      "tierMix": "A 62 · B 40",
+      "pain": "Same as MFG-3, plus website or ERP module work.",
+      "offer": "Talk through one small fixed piece.",
+      "leads": 102,
+      "sent": 240,
+      "perStep": [
+        102,
+        69,
+        69
+      ],
+      "replies": 0,
+      "bounces": 0,
+      "followupsSent": 137,
+      "followupsToGoText": "about 100 (33 leads added 8 Dec)",
+      "followupsToGo": 100,
+      "emails": [
+        "Day 0: [observation] + automation with n8n/Zapier/Make/AWS, custom API links, optional website or ERP module.",
+        "Day +1: first project example.",
+        "Day +2: closing note (waits were set to 1 day on 1 Dec).",
+        "-"
+      ],
+      "nextAction": "Send window 15:00-17:30 Dhaka. Check bounces after 15:30.",
+      "started": 102,
+      "inInstantly": 35,
+      "autoReplies": 3,
+      "perStepSource": "instantly",
+      "live": {
+        "id": "baefcb64-9600-4d34-9692-c95209a23cee",
+        "name": "MFG-4 | UK Mfg/Dist wave 4 Priority A | 102",
+        "statusCode": 1,
+        "status": "ACTIVE",
+        "leads": 35,
+        "contacted": 132,
+        "started": 102,
+        "sent": 240,
+        "replies": 0,
+        "autoReplies": 3,
+        "bounces": 0,
+        "unsubscribed": 0,
+        "completed": 2,
+        "opportunities": 0,
+        "steps": [
+          102,
+          69,
+          69
+        ]
+      },
+      "instantlyName": "MFG-4 | UK Mfg/Dist wave 4 Priority A | 102",
+      "replyRate": 0,
+      "bounceRate": 0,
+      "numbersFrom": "instantly"
+    },
+    {
+      "code": "MFG-5",
+      "segment": "Manufacturing / distribution",
+      "status": "ACTIVE",
+      "icp": "Manufacturers and distributors with a hiring or systems signal from their own site.",
+      "scoreText": "71.1 (46-85)",
+      "scoreAvg": 71.1,
+      "tierMix": "A 158 · B 107",
+      "pain": "Order and data work done by hand between systems.",
+      "offer": "Free audit (shorter copy, new subject, 6 Dec).",
+      "leads": 290,
+      "sent": 106,
+      "perStep": [
+        106
+      ],
+      "replies": 0,
+      "bounces": 2,
+      "followupsSent": 0,
+      "followupsToGoText": "about 810 (estimate: 230 leads not started + steps 2-3 for 60)",
+      "followupsToGo": 810,
+      "emails": [
+        "Free-audit offer with one observation per lead.",
+        "Not stored in the sheet yet (see Instantly editor).",
+        "Not stored in the sheet yet (see Instantly editor).",
+        "-"
+      ],
+      "nextAction": "Biggest queue. 2 bounces in 60 sent (3.3%). Check after 15:30. Pause if bounces pass 3%.",
+      "started": 106,
+      "inInstantly": 290,
+      "autoReplies": 3,
+      "perStepSource": "instantly",
+      "live": {
+        "id": "82ae87e4-e931-48bf-9fd2-85da13ba195d",
+        "name": "MFG-5 | UK Mfg/Dist wave 5 Apollo | 290",
+        "statusCode": 1,
+        "status": "ACTIVE",
+        "leads": 290,
+        "contacted": 106,
+        "started": 106,
+        "sent": 106,
+        "replies": 0,
+        "autoReplies": 3,
+        "bounces": 2,
+        "unsubscribed": 0,
+        "completed": 0,
+        "opportunities": 0,
+        "steps": [
+          106
+        ]
+      },
+      "instantlyName": "MFG-5 | UK Mfg/Dist wave 5 Apollo | 290",
+      "replyRate": 0,
+      "bounceRate": 1.9,
+      "numbersFrom": "instantly"
+    }
+  ],
+  "totals": {
+    "leads": 919,
+    "sent": 2258,
+    "replies": 3,
+    "bounces": 5,
+    "replyRate": 0.4,
+    "bounceRate": 0.7,
+    "autoReplies": 23,
+    "activeCampaigns": 4,
+    "followupsToGo": 1145
+  },
+  "insights": [
+    "Freight gives the replies: 16 of the 25 replies came from FRT-1 and FRT-2, which hold 287 of the 919 first-touch leads (31%).",
+    "A higher score did not mean more replies. ERP-1 had the best average score (80) but only 2 replies from 106 leads. The pain point and sector seem to matter more than the score. Samples are small.",
+    "FRT-2 is a weaker list than FRT-1 (average 55.9 vs 69.2, and 56 of its 90 labelled rows are tier C). Watch its reply rate.",
+    "MFG-5 is the biggest queue: 290 leads, only 60 started, about 810 emails still to go. Daily sending is capped by the 5,000 emails per month plan.",
+    "ERP is paused until there is a partner offer with a price. MFG-1, MFG-2 and MFG-3 are finished; those leads can be contacted again in about 60-90 days.",
+    "Data gaps: MFG-5 steps 2-3 copy is not stored in the sheet; ERP-2 step counts were not read; 16 FRT-2 and 46 FRT-1 rows in PLAN A carry old labels."
+  ],
+  "alerts": [
+    {
+      "level": "warn",
+      "title": "Needs you: John Stark (see Unibox)",
+      "detail": "Owner call and proposal",
+      "where": "Follow-ups"
+    },
+    {
+      "level": "warn",
+      "title": "Needs you: Arthur Kane (WEFL)",
+      "detail": "Decide whether to write to those four",
+      "where": "Follow-ups"
+    },
+    {
+      "level": "warn",
+      "title": "6 Instantly-vs-Sheets mismatches",
+      "detail": "FRT-2 Emails sent, MFG-4 First emails sent, MFG-4 Replies (real + auto)...",
+      "where": "Sync health"
+    },
+    {
+      "level": "info",
+      "title": "To do: Conan Bramley",
+      "detail": "Add to 3 Suppression and the Instantly block list (PECR: honour opt-outs)",
+      "where": "Follow-ups"
+    },
+    {
+      "level": "info",
+      "title": "To do: Callum Gibson",
+      "detail": "Never resend; mark in the master sheet",
+      "where": "Follow-ups"
+    }
+  ],
+  "drift": [
+    {
+      "level": "ok",
+      "campaign": "FRT-1",
+      "check": "Status",
+      "sheet": "ACTIVE",
+      "instantly": "ACTIVE",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-1",
+      "check": "First emails sent",
+      "sheet": "181",
+      "instantly": "181",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-1",
+      "check": "Replies (real + auto)",
+      "sheet": "10",
+      "instantly": "10 (0 real + 10 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-1",
+      "check": "Emails sent",
+      "sheet": "666",
+      "instantly": "687",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-1",
+      "check": "Name shows lead count",
+      "sheet": "181",
+      "instantly": "181",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-2",
+      "check": "Status",
+      "sheet": "ACTIVE",
+      "instantly": "ACTIVE",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-2",
+      "check": "First emails sent",
+      "sheet": "106",
+      "instantly": "106",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-2",
+      "check": "Replies (real + auto)",
+      "sheet": "6",
+      "instantly": "6 (1 real + 5 auto)",
+      "note": ""
+    },
+    {
+      "level": "warn",
+      "campaign": "FRT-2",
+      "check": "Emails sent",
+      "sheet": "247",
+      "instantly": "279",
+      "note": "Sheet is behind by 32."
+    },
+    {
+      "level": "ok",
+      "campaign": "FRT-2",
+      "check": "Name shows lead count",
+      "sheet": "106",
+      "instantly": "106",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1",
+      "check": "First emails sent",
+      "sheet": "106",
+      "instantly": "106",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1",
+      "check": "Replies (real + auto)",
+      "sheet": "2",
+      "instantly": "2 (2 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1",
+      "check": "Emails sent",
+      "sheet": "418",
+      "instantly": "418",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1",
+      "check": "Name shows lead count",
+      "sheet": "106",
+      "instantly": "106",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-2",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-2",
+      "check": "First emails sent",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-2",
+      "check": "Replies (real + auto)",
+      "sheet": "2",
+      "instantly": "2 (0 real + 2 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-2",
+      "check": "Emails sent",
+      "sheet": "64",
+      "instantly": "64",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-2",
+      "check": "Name shows lead count",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1-FU",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1-FU",
+      "check": "First emails sent",
+      "sheet": "27",
+      "instantly": "27",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1-FU",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1-FU",
+      "check": "Emails sent",
+      "sheet": "54",
+      "instantly": "54",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "ERP-1-FU",
+      "check": "Name shows lead count",
+      "sheet": "27",
+      "instantly": "27",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1",
+      "check": "First emails sent",
+      "sheet": "50",
+      "instantly": "50",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1",
+      "check": "Emails sent",
+      "sheet": "50",
+      "instantly": "50",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1",
+      "check": "Name shows lead count",
+      "sheet": "50",
+      "instantly": "50",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1-FU",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1-FU",
+      "check": "First emails sent",
+      "sheet": "48",
+      "instantly": "48",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1-FU",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1-FU",
+      "check": "Emails sent",
+      "sheet": "144",
+      "instantly": "144",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-1-FU",
+      "check": "Name shows lead count",
+      "sheet": "48",
+      "instantly": "48",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2",
+      "check": "First emails sent",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2",
+      "check": "Emails sent",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2",
+      "check": "Name shows lead count",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2-FU",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2-FU",
+      "check": "First emails sent",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2-FU",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2-FU",
+      "check": "Emails sent",
+      "sheet": "54",
+      "instantly": "54",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-2-FU",
+      "check": "Name shows lead count",
+      "sheet": "18",
+      "instantly": "18",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-3",
+      "check": "Status",
+      "sheet": "COMPLETED",
+      "instantly": "COMPLETED",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-3",
+      "check": "First emails sent",
+      "sheet": "48",
+      "instantly": "48",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-3",
+      "check": "Replies (real + auto)",
+      "sheet": "0",
+      "instantly": "0 (0 real + 0 auto)",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-3",
+      "check": "Emails sent",
+      "sheet": "144",
+      "instantly": "144",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-3",
+      "check": "Name shows lead count",
+      "sheet": "48",
+      "instantly": "48",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-4",
+      "check": "Status",
+      "sheet": "ACTIVE",
+      "instantly": "ACTIVE",
+      "note": ""
+    },
+    {
+      "level": "warn",
+      "campaign": "MFG-4",
+      "check": "First emails sent",
+      "sheet": "69",
+      "instantly": "102",
+      "note": "Sheet snapshot is behind. Ask Claude to refresh CONTROL CENTER."
+    },
+    {
+      "level": "warn",
+      "campaign": "MFG-4",
+      "check": "Replies (real + auto)",
+      "sheet": "2",
+      "instantly": "3 (0 real + 3 auto)",
+      "note": "Counts differ. Instantly separates real replies from out-of-office auto-replies."
+    },
+    {
+      "level": "warn",
+      "campaign": "MFG-4",
+      "check": "Emails sent",
+      "sheet": "206",
+      "instantly": "240",
+      "note": "Sheet is behind by 34."
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-4",
+      "check": "Name shows lead count",
+      "sheet": "102",
+      "instantly": "102",
+      "note": ""
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-5",
+      "check": "Status",
+      "sheet": "ACTIVE",
+      "instantly": "ACTIVE",
+      "note": ""
+    },
+    {
+      "level": "warn",
+      "campaign": "MFG-5",
+      "check": "First emails sent",
+      "sheet": "60",
+      "instantly": "106",
+      "note": "Sheet snapshot is behind. Ask Claude to refresh CONTROL CENTER."
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-5",
+      "check": "Replies (real + auto)",
+      "sheet": "3",
+      "instantly": "3 (0 real + 3 auto)",
+      "note": ""
+    },
+    {
+      "level": "warn",
+      "campaign": "MFG-5",
+      "check": "Emails sent",
+      "sheet": "60",
+      "instantly": "106",
+      "note": "Sheet is behind by 46."
+    },
+    {
+      "level": "ok",
+      "campaign": "MFG-5",
+      "check": "Name shows lead count",
+      "sheet": "290",
+      "instantly": "290",
+      "note": ""
+    }
+  ],
+  "capacity": {
+    "cycleStart": "2026-11-24",
+    "cycleSent": 1882,
+    "limit": 5000,
+    "sentToday": 152,
+    "daily": [
+      {
+        "date": "2026-11-25",
+        "sent": 40,
+        "replies": 0
+      },
+      {
+        "date": "2026-11-26",
+        "sent": 206,
+        "replies": 0
+      },
+      {
+        "date": "2026-11-27",
+        "sent": 88,
+        "replies": 0
+      },
+      {
+        "date": "2026-11-28",
+        "sent": 56,
+        "replies": 0
+      },
+      {
+        "date": "2026-11-29",
+        "sent": 1,
+        "replies": 0
+      },
+      {
+        "date": "2026-11-30",
+        "sent": 202,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-01",
+        "sent": 202,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-02",
+        "sent": 248,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-03",
+        "sent": 170,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-04",
+        "sent": 128,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-05",
+        "sent": 13,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-06",
+        "sent": 1,
+        "replies": 0
+      },
+      {
+        "date": "2026-12-07",
+        "sent": 295,
+        "replies": 2
+      },
+      {
+        "date": "2026-12-08",
+        "sent": 152,
+        "replies": 0
+      }
+    ],
+    "mailboxes": {
+      "total": 50,
+      "ok": 50,
+      "problem": 0,
+      "byStatus": {
+        "active": 50
+      }
+    }
+  },
+  "unmatchedInstantly": [
+    {
+      "name": "US Automation Outreach - Batch 1",
+      "status": "ACTIVE",
+      "sent": 472
+    },
+    {
+      "name": "US SMB Website - Batch 1",
+      "status": "COMPLETED",
+      "sent": 94
+    },
+    {
+      "name": "BGMEA Ctg Garments - Batch 1",
+      "status": "COMPLETED",
+      "sent": 78
+    },
+    {
+      "name": "ClientHunt-Verified (Claude) - US/UK/UAE/EU",
+      "status": "COMPLETED",
+      "sent": 73
+    },
+    {
+      "name": "ARCHIVE | ERP Old 28 first-touch (paused, 11 Nov)",
+      "status": "PAUSED",
+      "sent": 28
+    },
+    {
+      "name": "US Agencies - Batch 1",
+      "status": "COMPLETED",
+      "sent": 20
+    },
+    {
+      "name": "Untitled Campaign",
+      "status": "PAUSED",
+      "sent": 6
+    }
+  ]
+}
