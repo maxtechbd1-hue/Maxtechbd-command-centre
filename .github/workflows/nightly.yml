@@ -1,0 +1,48 @@
+name: Nightly snapshot
+
+# Runs every night at 23:00 Dhaka time (17:00 UTC) and can be started by hand (Actions tab > Run workflow).
+# It type-checks and builds the dashboard, reads live Instantly + Sheets data, and saves one small
+# JSON file per day in history/ (campaign numbers, totals, alerts - no lead names).
+on:
+  schedule:
+    - cron: "0 17 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      INSTANTLY_API_KEY: ${{ secrets.INSTANTLY_API_KEY }}
+      SHEETS_SCRIPT_URL: ${{ secrets.SHEETS_SCRIPT_URL }}
+      SHEETS_TOKEN: ${{ secrets.SHEETS_TOKEN }}
+      DASHBOARD_PASSWORD: ${{ secrets.DASHBOARD_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npm run build
+      - name: Start dashboard and take the snapshot
+        run: |
+          npx next start -p 3000 &
+          for i in $(seq 1 30); do curl -s -o /dev/null localhost:3000/api/health -u "ci:$DASHBOARD_PASSWORD" && break; sleep 2; done
+          curl -sf -u "ci:$DASHBOARD_PASSWORD" localhost:3000/api/health | tee health.json
+          grep -q '"ok":true' health.json || { echo "Health check failed"; exit 1; }
+          mkdir -p history
+          curl -sf -u "ci:$DASHBOARD_PASSWORD" "localhost:3000/api/dashboard?fresh=1" \
+            | jq 'del(.followups, .status)' > "history/$(TZ=Asia/Dhaka date +%F).json"
+          rm health.json
+      - name: Commit the snapshot
+        run: |
+          git config user.name "MaxTech nightly"
+          git config user.email "maxtech.bd1@gmail.com"
+          git add history
+          git diff --cached --quiet || git commit -m "Nightly snapshot $(TZ=Asia/Dhaka date +%F)"
+          git push
