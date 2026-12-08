@@ -176,3 +176,6 @@ a.kpi.link:hover { border-color: var(--line-strong); }
 a.btn { text-decoration: none; color: inherit; display: inline-block; }
 .btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
 @media (max-width: 900px) { .in-row { grid-template-columns: 1fr; gap: 4px; } .in-meta { flex-wrap: wrap; } }
+
+.btn.done-btn { border-color: var(--good); color: var(--good); font-weight: 700; }
+.btn.done-btn:hover { background: var(--good-bg); }
