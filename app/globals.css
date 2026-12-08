@@ -151,3 +151,28 @@ code { background: var(--surface-2); border: 1px solid var(--line); border-radiu
   .nav { display: none; }
   .top { position: static; }
 }
+
+/* live indicator */
+.live { display: inline-block; width: 8px; height: 8px; border-radius: 99px; background: var(--good); margin-right: 6px; animation: pulse 2s infinite; }
+.live.off { background: var(--bad); animation: none; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--good) 55%, transparent); } 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+a.kpi.link { color: inherit; text-decoration: none; display: block; }
+a.kpi.link:hover { border-color: var(--line-strong); }
+/* replies inbox */
+.inbox { list-style: none; margin: 0; padding: 0; }
+.inbox li { border-bottom: 1px solid var(--line); }
+.inbox li:last-child { border-bottom: 0; }
+.inbox li.unread .in-from b, .inbox li.unread .in-s { font-weight: 800; }
+.inbox li.unread { box-shadow: inset 3px 0 0 var(--blue); }
+.in-row { display: grid; grid-template-columns: 220px 1fr auto; gap: 14px; align-items: center; padding: 10px 14px; cursor: pointer; }
+.in-row:hover { background: color-mix(in srgb, var(--line) 35%, transparent); }
+.in-from { display: flex; flex-direction: column; min-width: 0; }
+.in-from b, .in-from .small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.in-meta { display: flex; gap: 8px; align-items: center; white-space: nowrap; }
+.in-body { padding: 4px 14px 14px; }
+.in-body pre { white-space: pre-wrap; font: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; margin: 0 0 10px; max-height: 320px; overflow: auto; }
+.in-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+a.btn { text-decoration: none; color: inherit; display: inline-block; }
+.btn.primary { background: var(--blue); color: #fff; border-color: var(--blue); }
+@media (max-width: 900px) { .in-row { grid-template-columns: 1fr; gap: 4px; } .in-meta { flex-wrap: wrap; } }
