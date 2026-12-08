@@ -75,6 +75,13 @@ export async function fetchDaily(startDate: string, endDate: string): Promise<Da
 interface RawStep { step?: string | number; sent?: number; sent_count?: number; emails_sent?: number }
 
 /** Best effort: the exact shape of this endpoint is not guaranteed, so anything odd returns null. */
+/** Number of steps in the campaign's sequence, read from the campaign itself. */
+export async function fetchSeqLen(campaignId: string): Promise<number | null> {
+  const c = await api<{ sequences?: { steps?: unknown[] }[] }>(`/campaigns/${campaignId}`);
+  const len = (c.sequences ?? []).reduce((a, q) => a + (q.steps?.length ?? 0), 0);
+  return len > 0 ? len : null;
+}
+
 export async function fetchSteps(campaignId: string): Promise<number[] | null> {
   const rows = await api<RawStep[] | { items?: RawStep[] }>("/campaigns/analytics/steps", { campaign_id: campaignId });
   const list = Array.isArray(rows) ? rows : rows.items ?? [];

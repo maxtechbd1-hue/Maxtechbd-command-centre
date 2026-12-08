@@ -16,6 +16,7 @@ export interface InstantlyLive {
   completed: number;
   opportunities: number;
   steps?: number[]; // sent per step (live, best effort)
+  seqLen?: number; // steps in the sequence
 }
 
 export interface Campaign {

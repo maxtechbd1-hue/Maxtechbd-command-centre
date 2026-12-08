@@ -76,13 +76,13 @@ async function loadInstantlyRaw(): Promise<{ data: InstantlyBundle | null; state
       inst.fetchMailboxes(),
       Promise.all(
         campaigns.filter((c) => c.statusCode === 1).map(async (c) => {
-          try { return [c.id, await inst.fetchSteps(c.id)] as const; } catch { return [c.id, null] as const; }
+          try { return [c.id, await inst.fetchSteps(c.id), await inst.fetchSeqLen(c.id)] as const; } catch { return [c.id, null, null] as const; }
         }),
       ),
     ]);
     if (steps.status === "fulfilled") {
-      const map = new Map(steps.value);
-      for (const c of campaigns) c.steps = map.get(c.id) ?? undefined;
+      const map = new Map(steps.value.map((x) => [x[0], x] as const));
+      for (const c of campaigns) { const x = map.get(c.id); c.steps = x?.[1] ?? undefined; c.seqLen = x?.[2] ?? undefined; }
     }
     const capacity: Partial<Capacity> = { cycleStart: ymd(start), cycleSent: null, sentToday: null, daily: [], mailboxes: boxes.status === "fulfilled" ? boxes.value : undefined };
     if (daily.status === "fulfilled") {
@@ -129,8 +129,25 @@ function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { c
     const bounces = l ? l.bounces : s.bounces;
     const perStep = l?.steps && l.steps.length ? l.steps : s.perStep;
     const base = (l?.started || perStep[0] || sent) as number;
+    // Follow-ups still to go, worked out live from Instantly's per-step counts (not the Sheet's typed estimate).
+    let followupsToGo = s.followupsToGo;
+    let followupsToGoText = s.followupsToGoText;
+    let followupsSent = s.followupsSent;
+    if (l) {
+      const n = l.seqLen ?? Math.max(perStep.length, 1);
+      followupsSent = Math.max(0, l.sent - l.started);
+      if (l.status === "ACTIVE") {
+        const unstarted = Math.max(0, leads - l.started);
+        const later = perStep.slice(1).reduce((a, b) => a + b, 0);
+        followupsToGo = Math.max(0, unstarted * n + l.started * (n - 1) - later);
+        followupsToGoText = `${followupsToGo} (live: ${unstarted} leads not started, ${n} steps)`;
+      } else {
+        followupsToGo = 0;
+        followupsToGoText = "0 (finished)";
+      }
+    }
     return {
-      ...s, leads, sent, replies, bounces, perStep,
+      ...s, leads, sent, replies, bounces, perStep, followupsToGo, followupsToGoText, followupsSent,
       started: l ? l.started : null, inInstantly: l ? l.leads : null, autoReplies: l ? l.autoReplies : null,
       perStepSource: l?.steps && l.steps.length ? "instantly" : "sheet",
       status: l ? l.status : s.status,
@@ -221,6 +238,25 @@ function buildAlerts(args: {
   return out.sort((a, b) => rank[a.level] - rank[b.level]);
 }
 
+function liveInsights(campaigns: Campaign[], rs: { real: number; auto: number }, cap: Capacity, pace: Pace | null, fallback: string[]): string[] {
+  const live = campaigns.filter((c) => c.numbersFrom === "instantly");
+  if (!live.length) return fallback;
+  const out: string[] = [];
+  const started = live.reduce((a, c) => a + (c.started ?? 0), 0);
+  const real = live.reduce((a, c) => a + c.replies, 0);
+  const auto = live.reduce((a, c) => a + (c.autoReplies ?? 0), 0);
+  out.push(`${real} real replies and ${auto} auto-replies from ${started} first emails (${pct(real, started)}% real reply rate). Live from Instantly.`);
+  const seg = new Map<string, { sent: number; real: number; started: number }>();
+  for (const c of live) { const g = seg.get(c.segment) ?? { sent: 0, real: 0, started: 0 }; g.sent += c.sent; g.real += c.replies; g.started += c.started ?? 0; seg.set(c.segment, g); }
+  out.push("By segment (real replies / first emails): " + [...seg].map(([k, g]) => `${k} ${g.real}/${g.started} (${pct(g.real, g.started)}%)`).join(" · ") + ".");
+  const act = live.filter((c) => c.status === "ACTIVE" && (c.followupsToGo ?? 0) > 0).sort((a, b) => (b.followupsToGo ?? 0) - (a.followupsToGo ?? 0));
+  if (act.length) out.push(`Biggest queue: ${act[0].code} with about ${act[0].followupsToGo} emails still to send; all active campaigns together about ${act.reduce((a, c) => a + (c.followupsToGo ?? 0), 0)}.`);
+  const risky = live.filter((c) => c.status === "ACTIVE" && (c.started ?? 0) >= 50).sort((a, b) => b.bounceRate - a.bounceRate)[0];
+  if (risky) out.push(`Highest bounce rate among active campaigns: ${risky.code} at ${risky.bounceRate}% (${risky.bounces} of ${risky.started}). Pause above 3%.`);
+  if (cap.cycleSent !== null) out.push(`Plan usage: ${cap.cycleSent} of ${cap.limit} emails this cycle${pace ? `; at ${pace.last7PerDay}/day you reach about ${pace.projected} by ${pace.cycleEnd}` : ""}.`);
+  return out;
+}
+
 function buildPace(capacity: Capacity): Pace | null {
   if (capacity.cycleSent === null || capacity.daily.length < 7) return null;
   const last7 = capacity.daily.slice(-7).reduce((a, p) => a + p.sent, 0) / 7;
@@ -276,7 +312,7 @@ async function build(force = false): Promise<Dashboard> {
     },
     followups: bundle.followups,
     status: bundle.status,
-    insights: bundle.control.insights,
+    insights: liveInsights(campaigns, replyStats, capacity, buildPace(capacity), bundle.control.insights),
     alerts: buildAlerts({ campaigns, followups: bundle.followups, drift, capacity, sheets: sheetsState, instantly: instState, unreadReal: replyStats.unreadReal, pace: buildPace(capacity) }),
     drift,
     capacity,
