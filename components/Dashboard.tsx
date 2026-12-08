@@ -55,7 +55,7 @@ function Kpis({ d }: { d: Data }) {
       <div className="card kpi">
         <div className="l">Follow-ups still to go</div>
         <div className="v">~{fmt(t.followupsToGo)}</div>
-        <div className="s">automatic, estimate</div>
+        <div className="s">live, from Instantly step counts</div>
       </div>
       <div className="card kpi">
         <div className="l">Monthly email limit</div>
