@@ -134,26 +134,52 @@ const ago = (iso: string) => {
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
 };
 
+function useDoneLocal() {
+  const [ids, setIds] = useState<Set<string>>(new Set());
+  useEffect(() => { try { setIds(new Set(JSON.parse(localStorage.getItem("mx_done") || "[]"))); } catch { /* private mode */ } }, []);
+  const save = (n: Set<string>) => { setIds(n); try { localStorage.setItem("mx_done", JSON.stringify([...n].slice(-300))); } catch { /* ignore */ } };
+  return [ids, save] as const;
+}
+
 function Replies({ d }: { d: Data }) {
-  const [tab, setTab] = useState<"real" | "auto">("real");
+  const [tab, setTab] = useState<"real" | "auto" | "done">("real");
   const [open, setOpen] = useState<string | null>(null);
   const [q, setQ] = useState("");
-  const list = d.replies.filter((r) => (tab === "real" ? !r.auto : r.auto)).filter((r) => !q || `${r.fromEmail} ${r.fromName} ${r.subject} ${r.campaignCode}`.toLowerCase().includes(q.toLowerCase()));
+  const [local, saveLocal] = useDoneLocal();
+  const [note, setNote] = useState("");
+  const isDone = (r: ReplyItem) => r.done || local.has(r.id);
+  const mark = async (r: ReplyItem, undo: boolean) => {
+    const n = new Set(local); if (undo) n.delete(r.id); else n.add(r.id); saveLocal(n); // hide / show at once
+    setOpen(null);
+    try {
+      const res = await fetch("/api/done", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: r.id, undo }) });
+      const j = (await res.json()) as { ok: boolean; error?: string };
+      if (!j.ok) throw new Error(j.error);
+      setNote("");
+    } catch (e) {
+      setNote(`Saved on this browser only (${e instanceof Error ? e.message.slice(0, 80) : "Sheet not reachable"}).`);
+    }
+  };
+  const base = d.replies.filter((r) => (tab === "done" ? isDone(r) : !isDone(r) && (tab === "real" ? !r.auto : r.auto)));
+  const list = base.filter((r) => !q || `${r.fromEmail} ${r.fromName} ${r.subject} ${r.campaignCode}`.toLowerCase().includes(q.toLowerCase()));
+  const real = d.replies.filter((r) => !isDone(r) && !r.auto), auto = d.replies.filter((r) => !isDone(r) && r.auto), done = d.replies.filter(isDone);
   const st = d.replyStats;
   return (
     <section id="replies">
-      <div className="sec-h"><h2>Replies inbox</h2><p>Latest {d.replies.length} received in Instantly · answer from Gmail with one click</p></div>
+      <div className="sec-h"><h2>Replies inbox</h2><p>Latest {d.replies.length} received in Instantly · answer from Gmail, then press Done and it disappears</p></div>
       <div className="filters">
-        <button className="chip" aria-pressed={tab === "real"} onClick={() => setTab("real")}>Real replies ({st.real})</button>
-        <button className="chip" aria-pressed={tab === "auto"} onClick={() => setTab("auto")}>Auto-replies ({st.auto})</button>
+        <button className="chip" aria-pressed={tab === "real"} onClick={() => setTab("real")}>To answer ({real.length})</button>
+        <button className="chip" aria-pressed={tab === "auto"} onClick={() => setTab("auto")}>Auto-replies ({auto.length})</button>
+        <button className="chip" aria-pressed={tab === "done"} onClick={() => setTab("done")}>Done ({done.length})</button>
         <input className="search" placeholder="Search name, email, campaign…" value={q} onChange={(e) => setQ(e.target.value)} />
         <span className="small">{st.unreadReal} unread · {st.positive} marked interested · {st.last24h} in the last 24 h</span>
       </div>
+      {note && <div className="banner warn">{note}</div>}
       <div className="card">
-        {d.sources.instantly.mode !== "live" ? <div className="empty">Connect Instantly to see replies here.</div> : list.length === 0 ? <div className="empty">Nothing here.</div> : (
+        {d.sources.instantly.mode !== "live" ? <div className="empty">Connect Instantly to see replies here.</div> : list.length === 0 ? <div className="empty">{tab === "real" ? "Nothing waiting for you. All answered." : "Nothing here."}</div> : (
           <ul className="inbox">
             {list.map((r) => (
-              <li key={r.id} className={r.unread ? "unread" : ""}>
+              <li key={r.id} className={r.unread && !isDone(r) ? "unread" : ""}>
                 <div className="in-row" onClick={() => setOpen(open === r.id ? null : r.id)}>
                   <div className="in-from">
                     <b>{r.fromName || r.fromEmail}</b>
@@ -165,6 +191,9 @@ function Replies({ d }: { d: Data }) {
                     {(r.interest ?? 0) > 0 && <span className="pill good">interested</span>}
                     {(r.interest ?? 0) < 0 && <span className="pill bad">not interested</span>}
                     <span className="small">{ago(r.at)}</span>
+                    {!isDone(r)
+                      ? <button className="btn done-btn" title="I have replied (or no reply needed). Hide this." onClick={(e) => { e.stopPropagation(); void mark(r, false); }}>Done</button>
+                      : <button className="btn" onClick={(e) => { e.stopPropagation(); void mark(r, true); }}>Undo</button>}
                   </div>
                 </div>
                 {open === r.id && (
@@ -174,6 +203,7 @@ function Replies({ d }: { d: Data }) {
                       <a className="btn primary" href={gmailLink(r)} target="_blank" rel="noreferrer">Reply in Gmail</a>
                       <a className="btn" href={uniboxLink(r)} target="_blank" rel="noreferrer">Open in Unibox</a>
                       <button className="btn" onClick={() => void navigator.clipboard?.writeText(r.fromEmail)}>Copy email</button>
+                      {!isDone(r) && <button className="btn done-btn" onClick={() => void mark(r, false)}>Done, I replied</button>}
                     </div>
                   </div>
                 )}
@@ -291,7 +321,7 @@ function Campaigns({ d }: { d: Data }) {
         </table>
       </div>
       <p className="small" style={{ marginTop: 8 }}>
-        Step bars go from step 1 (lightest) to step 4 (darkest). Replies are real replies; out-of-office auto-replies show as +N. Rates are measured against leads that got Email 1. Numbers come from {d.sources.instantly.mode === "live" ? "Instantly (live)" : "the Sheet snapshot"}.
+        Step bars go from step 1 (lightest) to step 4 (darkest). Replies are real replies; out-of-office auto-replies show as +N. Rates are measured against leads that got Email 1. Numbers come from {d.sources.instantly.mode === "live" ? "Instantly (live)" : "the Sheet (Instantly is not answering)"}.
       </p>
     </section>
   );
@@ -355,7 +385,7 @@ function Pipeline({ d }: { d: Data }) {
     <section id="pipeline">
       <div className="sec-h">
         <h2>Lead pipeline</h2>
-        <p>Where the {fmt(total)} PLAN B leads that carry a status stand ({st.source === "sheet" ? "live from the Sheet" : "8 Dec snapshot"}).</p>
+        <p>Where the {fmt(total)} PLAN B leads that carry a status stand (live from the Sheet).</p>
       </div>
       <div className="card pad">
         <div className="stack" role="img" aria-label="Lead status split">
@@ -404,7 +434,7 @@ function SyncHealth({ d }: { d: Data }) {
       <div className="two" style={{ marginTop: 0 }}>
         <div className="card conn">
           {src("Instantly API", d.sources.instantly, "Live", "Not connected")}
-          {src("Google Sheets API", d.sources.sheets, "Live", "Snapshot (8 Dec)")}
+          {src("Google Sheets API", d.sources.sheets, "Live", "Not answering")}
           {d.sources.instantly.error && <p className="small">Instantly: {d.sources.instantly.error}</p>}
           {d.sources.sheets.error && <p className="small">Sheets: {d.sources.sheets.error}</p>}
           {d.capacity.mailboxes && (
@@ -494,7 +524,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
           </nav>
           <div className="spacer" />
           <span className={`pill ${ins.mode === "live" ? "good" : ins.configured ? "bad" : "info"}`}>Instantly: {ins.mode === "live" ? "live" : ins.configured ? "error" : "not connected"}</span>
-          <span className={`pill ${sh.mode === "live" ? "good" : sh.configured ? "bad" : "info"}`}>Sheets: {sh.mode === "live" ? "live" : sh.configured ? "error" : "snapshot"}</span>
+          <span className={`pill ${sh.ok ? "good" : sh.configured ? "bad" : "info"}`}>Sheets: {sh.ok ? "live" : sh.configured ? "error" : "not connected"}</span>
           <span className="upd"><i className={`live ${err ? "off" : ""}`} />{err ? "offline" : `Updated ${secs}s ago`} · {when(d.generatedAt)} Dhaka</span>
           <button className="btn" disabled={busy} onClick={() => void refresh(true)}>{busy ? "Refreshing…" : "Refresh"}</button>
           <label className="small" style={{ display: "flex", gap: 6, alignItems: "center" }}>
@@ -507,7 +537,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
         {demo && (
           <div className="banner">
             <b>{ins.mode !== "live" && sh.mode !== "live" ? "Demo mode." : "Partly live."}</b>{" "}
-            {sh.mode !== "live" && "Sheet numbers are the 8 Dec 2026 snapshot. "}
+            {!sh.ok && "Google Sheets is not connected, so plan details and follow-ups are hidden. "}
             {ins.mode !== "live" && "Instantly is not connected, so sync checks, daily sends and the monthly limit are hidden. "}
             Add the keys in <code>.env.local</code> (see README) and press Refresh.
           </div>
