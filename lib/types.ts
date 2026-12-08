@@ -41,6 +41,7 @@ export interface Campaign {
   followupsSent: number;
   followupsToGoText: string;
   followupsToGo: number | null;
+  row: number; // row number in the CONTROL CENTER tab (for write-back)
   emails: string[];
   nextAction: string;
   instantlyName?: string;
@@ -72,7 +73,7 @@ export interface StatusSummary {
   total: Record<string, number>;
   byCampaign?: Record<string, Record<string, number>>;
   rows: number;
-  source: "sheet" | "snapshot";
+  source: "sheet";
 }
 
 export interface Alert {
@@ -109,7 +110,7 @@ export interface Capacity {
 export interface SourceState {
   configured: boolean;
   ok: boolean;
-  mode: "live" | "snapshot" | "off";
+  mode: "live" | "off";
   error?: string;
   at?: string; // when this source was last fetched (ISO)
 }
@@ -126,6 +127,7 @@ export interface ReplyItem {
   campaignId: string;
   campaignCode: string;
   auto: boolean; // out-of-office / automatic reply
+  done: boolean; // marked as handled in the dashboard (stored in the Sheet)
   unread: boolean;
   interest: number | null; // Instantly AI interest: 1 positive, -1 negative, 0 neutral
 }
@@ -161,6 +163,7 @@ export interface Dashboard {
   capacity: Capacity;
   unmatchedInstantly: { name: string; status: string; sent: number }[];
   replies: ReplyItem[];
-  replyStats: { real: number; auto: number; unreadReal: number; positive: number; last24h: number };
+  replyStats: { real: number; auto: number; unreadReal: number; positive: number; last24h: number; done: number };
+  syncedAt: string | null; // last time the Sheet was updated from Instantly
   pace: Pace | null;
 }

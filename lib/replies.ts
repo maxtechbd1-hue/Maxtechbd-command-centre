@@ -68,6 +68,7 @@ export async function fetchReplies(codeById: Map<string, string>, limit = 60): P
       campaignId: e.campaign_id ?? "",
       campaignCode: codeById.get(e.campaign_id ?? "") ?? "",
       auto: isAutoReply(subject, full),
+      done: false,
       unread: e.is_unread === 1,
       interest: typeof e.ai_interest_value === "number" ? e.ai_interest_value : null,
     };

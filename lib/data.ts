@@ -1,7 +1,11 @@
 import { cfg, instantlyConfigured, sheetsConfigured } from "./config";
 import * as inst from "./instantly";
 import { fetchReplies } from "./replies";
-import { loadSheetsLive, snapshotBundle, type SheetsBundle } from "./sheets";
+import { calcFollowups } from "./calc";
+import { emptyBundle, loadSheetsLive, type SheetsBundle } from "./sheets";
+import { readDoneIds } from "./sheetwrite";
+import { buildSyncUpdates } from "./sync";
+import { writeUpdates } from "./sheetwrite";
 import type {
   Alert, Campaign, Capacity, Dashboard, DailyPoint, DriftCheck, FollowUpSection, InstantlyLive, Level, Pace, ReplyItem, SourceState,
 } from "./types";
@@ -31,13 +35,9 @@ const ymd = (d: Date) => d.toISOString().slice(0, 10);
 
 async function loadSheetsRaw(): Promise<{ bundle: SheetsBundle; state: SourceState }> {
   if (!sheetsConfigured()) {
-    return { bundle: snapshotBundle(), state: { configured: false, ok: true, mode: "snapshot" } };
+    return { bundle: emptyBundle(), state: { configured: false, ok: false, mode: "off", error: "Google Sheets is not connected (set SHEETS_SCRIPT_URL and SHEETS_TOKEN)." } };
   }
-  try {
-    return { bundle: await loadSheetsLive(), state: { configured: true, ok: true, mode: "live" } };
-  } catch (e) {
-    return { bundle: snapshotBundle(), state: { configured: true, ok: false, mode: "snapshot", error: msg(e) } };
-  }
+  return { bundle: await loadSheetsLive(), state: { configured: true, ok: true, mode: "live" } };
 }
 
 /** Small TTL cache that shares one in-flight request and keeps the last good value if a refresh fails. */
@@ -102,10 +102,28 @@ async function loadInstantlyRaw(): Promise<{ data: InstantlyBundle | null; state
   }
 }
 
+let lastGoodSheets: { bundle: SheetsBundle; at: string } | null = null;
 const loadSheets = cached(30_000, async () => {
-  const r = await loadSheetsRaw();
-  return { ...r, state: { ...r.state, at: new Date().toISOString() } };
+  const at = new Date().toISOString();
+  try {
+    const r = await loadSheetsRaw();
+    if (r.state.ok) lastGoodSheets = { bundle: r.bundle, at };
+    return { ...r, state: { ...r.state, at } };
+  } catch (e) {
+    // keep showing the last real data from the Sheet and say so; never fall back to made-up numbers
+    if (lastGoodSheets) return { bundle: lastGoodSheets.bundle, state: { configured: true, ok: false, mode: "live" as const, error: `${msg(e)} (showing the last good Sheet data from ${lastGoodSheets.at.slice(11, 16)} UTC)`, at: lastGoodSheets.at } };
+    return { bundle: emptyBundle(), state: { configured: true, ok: false, mode: "off" as const, error: msg(e), at } };
+  }
 });
+let lastDone = new Set<string>();
+const loadDone = cached(10_000, async () => {
+  if (!sheetsConfigured()) return lastDone;
+  try { lastDone = await readDoneIds(); } catch { /* keep the last known list */ }
+  return lastDone;
+});
+export function rememberDone(id: string, undo: boolean) { if (undo) lastDone.delete(id); else lastDone.add(id); }
+export async function forgetDoneCache() { await loadDone(true); }
+
 const loadInstantly = cached(10_000, async () => {
   const r = await loadInstantlyRaw();
   return { ...r, state: { ...r.state, at: new Date().toISOString() } };
@@ -120,7 +138,14 @@ function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { c
   for (const l of live ?? []) liveByCode.set(codeOf(l.name), l);
   const used = new Set<string>();
 
-  const campaigns = bundle.control.campaigns.map((s): Campaign => {
+  const sheetRows = bundle.control.campaigns.length
+    ? bundle.control.campaigns
+    : (live ?? []).map((l) => ({
+        code: codeOf(l.name), segment: "-", status: l.status, icp: "", scoreText: "", scoreAvg: null, tierMix: "", pain: "", offer: "",
+        leads: l.started, sent: l.sent, perStep: l.steps ?? [], replies: l.replies, bounces: l.bounces, followupsSent: 0, followupsToGoText: "", followupsToGo: null,
+        row: 0, emails: ["", "", "", ""], nextAction: "Connect Google Sheets to see the plan details.",
+      }));
+  const campaigns = sheetRows.map((s): Campaign => {
     const l = liveByCode.get(s.code);
     if (l) used.add(l.id);
     const leads = s.leads; // lifetime count from the Sheet; Instantly only lists leads still in the campaign
@@ -129,22 +154,12 @@ function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { c
     const bounces = l ? l.bounces : s.bounces;
     const perStep = l?.steps && l.steps.length ? l.steps : s.perStep;
     const base = (l?.started || perStep[0] || sent) as number;
-    // Follow-ups still to go, worked out live from Instantly's per-step counts (not the Sheet's typed estimate).
     let followupsToGo = s.followupsToGo;
     let followupsToGoText = s.followupsToGoText;
     let followupsSent = s.followupsSent;
     if (l) {
-      const n = l.seqLen ?? Math.max(perStep.length, 1);
-      followupsSent = Math.max(0, l.sent - l.started);
-      if (l.status === "ACTIVE") {
-        const unstarted = Math.max(0, leads - l.started);
-        const later = perStep.slice(1).reduce((a, b) => a + b, 0);
-        followupsToGo = Math.max(0, unstarted * n + l.started * (n - 1) - later);
-        followupsToGoText = `${followupsToGo} (live: ${unstarted} leads not started, ${n} steps)`;
-      } else {
-        followupsToGo = 0;
-        followupsToGoText = "0 (finished)";
-      }
+      const f = calcFollowups({ status: l.status, leads, started: l.started, sent: l.sent, perStep, seqLen: l.seqLen ?? null });
+      followupsToGo = f.toGo; followupsToGoText = f.text; followupsSent = f.sentFollowups;
     }
     return {
       ...s, leads, sent, replies, bounces, perStep, followupsToGo, followupsToGoText, followupsSent,
@@ -177,7 +192,7 @@ function buildDrift(bundle: SheetsBundle, campaigns: Campaign[]): DriftCheck[] {
     add(s.status === l.status ? "ok" : "warn", "Status", s.status, l.status, s.status === l.status ? "" : "Change the status in CONTROL CENTER (or check why Instantly changed it).");
     const sheetFirst = s.perStep[0];
     if (sheetFirst !== undefined) {
-      add(sheetFirst === l.started ? "ok" : "warn", "First emails sent", String(sheetFirst), String(l.started), sheetFirst === l.started ? "" : "Sheet snapshot is behind. Ask Claude to refresh CONTROL CENTER.");
+      add(sheetFirst === l.started ? "ok" : "warn", "First emails sent", String(sheetFirst), String(l.started), sheetFirst === l.started ? "" : "Sheet is behind; the automatic sync updates it within minutes.");
     }
     const sheetReplies = s.replies;
     const liveReplies = l.replies + l.autoReplies;
@@ -202,7 +217,7 @@ function buildAlerts(args: {
   const out: Alert[] = [];
 
   if (instantly.configured && !instantly.ok) out.push({ level: "bad", title: "Instantly is not answering", detail: instantly.error ?? "Unknown error", where: "Instantly" });
-  if (sheets.configured && !sheets.ok) out.push({ level: "bad", title: "Google Sheets is not answering", detail: (sheets.error ?? "Unknown error") + " Showing the 8 Dec snapshot instead.", where: "Sheets" });
+  if (sheets.configured && !sheets.ok) out.push({ level: "bad", title: "Google Sheets is not answering", detail: (sheets.error ?? "Unknown error") , where: "Sheets" });
 
   for (const c of campaigns) {
     const code = c.live?.statusCode;
@@ -267,8 +282,30 @@ function buildPace(capacity: Capacity): Pace | null {
   return { last7PerDay: Math.round(last7), daysLeft, projected, projectedPct: pct(projected, capacity.limit), cycleEnd: end.toISOString().slice(0, 10) };
 }
 
+let lastSyncAt: string | null = null;
+let lastSyncTry = 0;
+
+/** Make the Sheet match Instantly (CONTROL CENTER numbers). Safe to call often: only changed cells are written. */
+export async function runSync(force = false): Promise<{ updated: number; skipped?: string; ranges?: string[]; error?: string }> {
+  if (!sheetsConfigured() || !instantlyConfigured()) return { updated: 0, skipped: "not configured" };
+  if (!force && Date.now() - lastSyncTry < 120_000) return { updated: 0, skipped: "synced less than 2 minutes ago" };
+  lastSyncTry = Date.now();
+  try {
+    const [{ bundle, state: ss }, { data: li, state: is }] = await Promise.all([loadSheets(true), loadInstantly(true)]);
+    if (!ss.ok || !is.ok || !li) return { updated: 0, skipped: "a source is not answering", error: ss.error ?? is.error };
+    const { campaigns } = mergeCampaigns(bundle, li.campaigns);
+    const updates = buildSyncUpdates(bundle.control, campaigns, new Date(), cfg.tzOffsetHours);
+    if (updates.length === 0) { lastSyncAt = new Date().toISOString(); return { updated: 0 }; }
+    await writeUpdates(updates);
+    lastSyncAt = new Date().toISOString();
+    return { updated: updates.length, ranges: updates.map((u) => u.range) };
+  } catch (e) {
+    return { updated: 0, error: msg(e) };
+  }
+}
+
 async function build(force = false): Promise<Dashboard> {
-  const [{ bundle, state: sheetsState }, { data: li, state: instState }, rawReplies] = await Promise.all([loadSheets(force), loadInstantly(force), loadRepliesRaw(force)]);
+  const [{ bundle, state: sheetsState }, { data: li, state: instState }, rawReplies, doneIds] = await Promise.all([loadSheets(force), loadInstantly(force), loadRepliesRaw(force), loadDone(force)]);
   const { campaigns, unmatched } = mergeCampaigns(bundle, li?.campaigns ?? null);
 
   const capacity: Capacity = {
@@ -289,11 +326,12 @@ async function build(force = false): Promise<Dashboard> {
   const base = sum((c) => c.started ?? c.perStep[0] ?? 0, firstTouch) || sent;
 
   const codeById = new Map((li?.campaigns ?? []).map((c) => [c.id, codeOf(c.name)] as const));
-  const inbox = (rawReplies ?? []).map((r) => ({ ...r, campaignCode: codeById.get(r.campaignId) ?? "" }));
-  const real = inbox.filter((r) => !r.auto);
+  const inbox = (rawReplies ?? []).map((r) => ({ ...r, campaignCode: codeById.get(r.campaignId) ?? "", done: doneIds.has(r.id) }));
+  const real = inbox.filter((r) => !r.auto && !r.done);
   const replyStats = {
     real: real.length,
-    auto: inbox.length - real.length,
+    auto: inbox.filter((r) => r.auto && !r.done).length,
+    done: inbox.filter((r) => r.done).length,
     unreadReal: real.filter((r) => r.unread).length,
     positive: real.filter((r) => (r.interest ?? 0) > 0).length,
     last24h: real.filter((r) => Date.now() - new Date(r.at).getTime() < 86400_000).length,
@@ -317,6 +355,7 @@ async function build(force = false): Promise<Dashboard> {
     drift,
     capacity,
     unmatchedInstantly: unmatched,
+    syncedAt: lastSyncAt,
     replies: inbox,
     replyStats,
     pace: buildPace(capacity),
