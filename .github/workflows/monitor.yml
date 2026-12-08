@@ -1,0 +1,29 @@
+name: Monitor and sync
+# Every 10 minutes: updates the Sheet from Instantly, then checks the live site. If anything is wrong the run FAILS
+# and GitHub emails the repository owner automatically (Settings > Notifications > Actions).
+on:
+  schedule: [{ cron: "*/10 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: read }
+concurrency: { group: monitor, cancel-in-progress: true }
+env:
+  SITE: https://maxtechbd-command-centre.vercel.app
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Sync Sheet from Instantly
+        run: |
+          curl -sS -m 90 -u ":${{ secrets.DASHBOARD_PASSWORD }}" -X POST "$SITE/api/sync" | tee sync.json
+          echo
+          jq -e 'has("error") | not' sync.json > /dev/null || { echo "::error::Sync reported an error"; exit 1; }
+      - name: Health (Instantly, both Sheets, Sheet write)
+        run: |
+          curl -sS -m 60 -u ":${{ secrets.DASHBOARD_PASSWORD }}" "$SITE/api/health" | tee health.json
+          echo
+          jq -e '.ok == true' health.json > /dev/null || { echo "::error::Health check failed"; exit 1; }
+      - name: Dashboard data is live and fresh
+        run: |
+          curl -sS -m 60 -u ":${{ secrets.DASHBOARD_PASSWORD }}" "$SITE/api/dashboard?fresh=1" -o dash.json
+          jq -e '.sources.instantly.ok == true and .sources.sheets.ok == true' dash.json > /dev/null || { echo "::error::A data source is not live"; jq '.sources' dash.json; exit 1; }
+          jq -e '[.drift[] | select(.level != "ok")] | length <= 3' dash.json > /dev/null || { echo "::error::Sheet and Instantly disagree after sync"; jq '[.drift[] | select(.level != "ok")]' dash.json; exit 1; }
