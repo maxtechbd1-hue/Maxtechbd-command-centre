@@ -91,3 +91,11 @@ middleware.ts                 password gate
   Use `/api/health` first, and tell Claude the error text if something is red.
 - Instantly's API does not give your plan's contact count (789 of 1,000), so that is not shown.
 - Real replies and auto-replies are shown separately (Instantly counts them separately).
+
+
+## Write-back, Done button, monitoring (added 8 Dec 2026)
+- **Sheet sync:** `/api/sync` (called every 10 min by `.github/workflows/monitor.yml`, and in the background when the dashboard sees a mismatch) writes Instantly's numbers into CONTROL CENTER columns J to O and the TOTAL row. The Apps Script only allows those cells plus a `DASHBOARD STATE` tab.
+- **Done button:** marking a reply done stores its id in the `DASHBOARD STATE` tab, so it stays hidden on every device. Undo lives in the Done tab.
+- **Monitoring:** a failed monitor run makes GitHub email the repo owner. `/api/health` is `ok:true` only when Instantly, both Sheets and Sheet write all work.
+- **Tests:** `npx tsx --test tests/logic.test.ts` (runs in CI on every push).
+- **No made-up data:** the old 8 Dec snapshot fallback was removed. If a source fails the page shows the last good real data with a warning, or says it is not connected.
