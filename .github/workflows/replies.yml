@@ -1,0 +1,23 @@
+name: Forward replies to Gmail
+on:
+  schedule: [{ cron: "*/5 * * * *" }]
+  workflow_dispatch:
+permissions: { contents: write }
+concurrency: { group: replies, cancel-in-progress: false }
+jobs:
+  forward:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npm i --no-save nodemailer@6
+      - run: node scripts/forward-replies.mjs
+        env:
+          INSTANTLY_API_KEY: ${{ secrets.INSTANTLY_API_KEY }}
+          GMAIL_USER: ${{ secrets.GMAIL_USER }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+      - run: |
+          git config user.name "MaxTech replies"; git config user.email "maxtech.bd1@gmail.com"
+          git add history/forwarded.json 2>/dev/null || true
+          git diff --cached --quiet || (git commit -m "replies: update forwarded state" && git push)
