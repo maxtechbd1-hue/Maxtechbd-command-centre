@@ -1,0 +1,17 @@
+{
+  "asOf": "2026-12-08",
+  "note": "Totals from PLAN B '2 Qualification' column AA (STATUS clean). Live mode recounts every row and also splits by campaign.",
+  "rows": 1180,
+  "total": {
+    "IN INSTANTLY": 458,
+    "SENT": 199,
+    "REMOVED": 2,
+    "BOUNCED": 1,
+    "HOLD": 109,
+    "EXCLUDED": 125,
+    "READY": 3,
+    "NOT SENT": 41,
+    "DUPLICATE": 12,
+    "CHECK": 0
+  }
+}

@@ -1,0 +1,153 @@
+import control from "../data/snapshot.control.json";
+import followups from "../data/snapshot.followups.json";
+import statusSnap from "../data/snapshot.status.json";
+import { cfg, sheetsConfigured } from "./config";
+import { sheetsBatchGet } from "./google";
+import type { Campaign, FollowUp, FollowUpSection, StatusSummary } from "./types";
+
+const cell = (r: string[], i: number) => (r[i] ?? "").toString().trim();
+
+export function firstNumber(s: string): number | null {
+  const m = s.replace(/,/g, "").match(/-?\d+(\.\d+)?/);
+  return m ? Number(m[0]) : null;
+}
+
+const scoreOf = (t: string) => { const m = t.match(/^\s*(\d+(\.\d+)?)/); return m ? Number(m[1]) : null; };
+
+type SheetCampaign = Omit<Campaign, "live" | "instantlyName" | "replyRate" | "bounceRate" | "numbersFrom" | "perStepSource" | "started" | "inInstantly" | "autoReplies">;
+
+export interface ControlData {
+  campaigns: SheetCampaign[];
+  total: { leads: number; sent: number; replies: number; bounces: number } | null;
+  insights: string[];
+}
+
+/** CONTROL CENTER grid (header row starts with "Campaign"). */
+export function parseControl(rows: string[][]): ControlData {
+  const h = rows.findIndex((r) => cell(r, 0) === "Campaign");
+  if (h < 0) throw new Error("CONTROL CENTER header row ('Campaign') not found");
+  const head = rows[h].map((x) => x.trim().toLowerCase());
+  const col = (prefix: string) => {
+    const i = head.findIndex((x) => x.startsWith(prefix));
+    if (i < 0) throw new Error(`CONTROL CENTER column '${prefix}' missing`);
+    return i;
+  };
+  const c = {
+    code: col("campaign"), segment: col("segment"), status: col("status"), icp: col("who we email"),
+    score: col("avg icp"), tier: col("tier mix"), pain: col("pain point"), offer: col("offer"),
+    leads: col("leads"), sent: col("total sent"), steps: col("sent per step"), replies: col("replies"),
+    bounces: col("bounces"), fuSent: col("follow-ups sent"), fuGo: col("follow-ups still"),
+    e1: col("email 1"), e2: col("email 2"), e3: col("email 3"), e4: col("email 4"), next: col("next action"),
+  };
+  const campaigns: SheetCampaign[] = [];
+  let total: ControlData["total"] = null;
+  let i = h + 1;
+  for (; i < rows.length; i++) {
+    const r = rows[i];
+    const code = cell(r, c.code);
+    if (!code) break;
+    if (code === "TOTAL UK") {
+      total = {
+        leads: firstNumber(cell(r, c.leads)) ?? 0, sent: firstNumber(cell(r, c.sent)) ?? 0,
+        replies: firstNumber(cell(r, c.replies)) ?? 0, bounces: firstNumber(cell(r, c.bounces)) ?? 0,
+      };
+      i++;
+      break;
+    }
+    const perStep = cell(r, c.steps).split("/").map((x) => x.trim()).filter((x) => /^\d+$/.test(x)).map(Number);
+    const fuText = cell(r, c.fuGo);
+    campaigns.push({
+      code, segment: cell(r, c.segment), status: cell(r, c.status).toUpperCase(), icp: cell(r, c.icp),
+      scoreText: cell(r, c.score), scoreAvg: scoreOf(cell(r, c.score)), tierMix: cell(r, c.tier),
+      pain: cell(r, c.pain), offer: cell(r, c.offer), leads: firstNumber(cell(r, c.leads)) ?? 0,
+      sent: firstNumber(cell(r, c.sent)) ?? 0, perStep, replies: firstNumber(cell(r, c.replies)) ?? 0,
+      bounces: firstNumber(cell(r, c.bounces)) ?? 0, followupsSent: firstNumber(cell(r, c.fuSent)) ?? 0,
+      followupsToGoText: fuText, followupsToGo: firstNumber(fuText),
+      emails: [cell(r, c.e1), cell(r, c.e2), cell(r, c.e3), cell(r, c.e4)], nextAction: cell(r, c.next),
+    });
+  }
+  const insights: string[] = [];
+  const t = rows.findIndex((r, idx) => idx >= i && cell(r, 0).toUpperCase().startsWith("WHAT THIS PAGE TELLS"));
+  if (t >= 0) {
+    for (let k = t + 1; k < rows.length; k++) {
+      const txt = cell(rows[k], 1);
+      if (!txt) break;
+      insights.push(txt);
+    }
+  }
+  return { campaigns, total, insights };
+}
+
+/** FOLLOW-UPS tab: sections start with a single-cell row like "A. SENT TODAY". */
+export function parseFollowUps(rows: string[][]): FollowUpSection[] {
+  const h = rows.findIndex((r) => cell(r, 0) === "Who");
+  if (h < 0) throw new Error("FOLLOW-UPS header row ('Who') not found");
+  const sections: FollowUpSection[] = [];
+  let cur: FollowUpSection | null = null;
+  for (const r of rows.slice(h + 1)) {
+    const filled = r.filter((x) => (x ?? "").toString().trim() !== "").length;
+    if (filled === 0) continue;
+    const m = cell(r, 0).match(/^([A-F])\.\s+(.*)$/);
+    if (filled === 1 && m) {
+      cur = { key: m[1], title: m[2], items: [] };
+      sections.push(cur);
+      continue;
+    }
+    if (!cur) continue;
+    const item: FollowUp = {
+      section: cur.key, sectionTitle: cur.title, who: cell(r, 0), company: cell(r, 1), campaign: cell(r, 2),
+      what: cell(r, 3), next: cell(r, 4), when: cell(r, 5), status: cell(r, 6).toUpperCase(),
+    };
+    cur.items.push(item);
+  }
+  return sections;
+}
+
+const STATUS_BUCKETS = ["IN INSTANTLY", "SENT", "REMOVED", "BOUNCED", "HOLD", "EXCLUDED", "READY", "NOT SENT", "DUPLICATE", "CHECK"];
+
+/** PLAN B '2 Qualification' columns Y (campaign), Z (wave), AA (status). */
+export function parseStatusRows(rows: string[][]): StatusSummary {
+  const total: Record<string, number> = Object.fromEntries(STATUS_BUCKETS.map((b) => [b, 0]));
+  const byCampaign: Record<string, Record<string, number>> = {};
+  let n = 0;
+  for (const r of rows) {
+    const status = cell(r, 2).toUpperCase();
+    if (!status) continue;
+    n++;
+    total[status] = (total[status] ?? 0) + 1;
+    const camp = cell(r, 0) || "-";
+    byCampaign[camp] ??= {};
+    byCampaign[camp][status] = (byCampaign[camp][status] ?? 0) + 1;
+  }
+  return { total, byCampaign, rows: n, source: "sheet" };
+}
+
+export interface SheetsBundle {
+  control: ControlData;
+  followups: FollowUpSection[];
+  status: StatusSummary;
+  mode: "live" | "snapshot";
+}
+
+export function snapshotBundle(): SheetsBundle {
+  return {
+    control: parseControl(control as string[][]),
+    followups: parseFollowUps(followups as string[][]),
+    status: { total: statusSnap.total as Record<string, number>, rows: statusSnap.rows, source: "snapshot" },
+    mode: "snapshot",
+  };
+}
+
+export async function loadSheetsLive(): Promise<SheetsBundle> {
+  if (!sheetsConfigured()) throw new Error("Sheets not configured (set SHEET_*_URL + SHEETS_TOKEN, or a Google service account)");
+  const [[ctrl, fu], [stat]] = await Promise.all([
+    sheetsBatchGet(cfg.trackerId, ["'CONTROL CENTER'!A4:T60", "'FOLLOW-UPS'!A1:G120"]),
+    sheetsBatchGet(cfg.planBId, ["'2 Qualification'!Y2:AA3000"]),
+  ]);
+  return {
+    control: parseControl(ctrl),
+    followups: parseFollowUps(fu),
+    status: parseStatusRows(stat),
+    mode: "live",
+  };
+}

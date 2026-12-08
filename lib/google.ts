@@ -1,0 +1,43 @@
+import { JWT } from "google-auth-library";
+import { cfg, scriptConfigured } from "./config";
+
+let client: JWT | null = null;
+
+function getClient(): JWT {
+  if (!client) {
+    client = new JWT({
+      email: cfg.googleEmail,
+      key: cfg.googleKey,
+      scopes: ["https://www.googleapis.com/auth/spreadsheets.readonly"],
+    });
+  }
+  return client;
+}
+
+async function scriptBatchGet(url: string, ranges: string[], sheet: string): Promise<string[][][]> {
+  const qs = ranges.map((r) => "range=" + encodeURIComponent(r)).join("&");
+  const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(cfg.sheetsToken)}&sheet=${sheet}&${qs}`, {
+    redirect: "follow",
+    cache: "no-store",
+  });
+  const text = await res.text();
+  let json: { error?: string; valueRanges?: { values?: string[][] }[] };
+  try {
+    json = JSON.parse(text);
+  } catch {
+    throw new Error(`Sheets script returned non-JSON (HTTP ${res.status}) - check the web app is deployed for "Anyone"`);
+  }
+  if (json.error) throw new Error("Sheets script: " + json.error);
+  return (json.valueRanges ?? []).map((v) => v.values ?? []);
+}
+
+/** Read several ranges of one spreadsheet. Returns one 2-D array per range (rows may be ragged). */
+export async function sheetsBatchGet(spreadsheetId: string, ranges: string[]): Promise<string[][][]> {
+  if (scriptConfigured()) {
+    return scriptBatchGet(cfg.scriptUrl, ranges, spreadsheetId === cfg.planBId ? "planb" : "tracker");
+  }
+  const qs = ranges.map((r) => "ranges=" + encodeURIComponent(r)).join("&");
+  const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${qs}&valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS`;
+  const res = await getClient().request<{ valueRanges?: { values?: string[][] }[] }>({ url });
+  return (res.data.valueRanges ?? []).map((v) => v.values ?? []);
+}

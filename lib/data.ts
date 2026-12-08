@@ -1,0 +1,238 @@
+import { cfg, instantlyConfigured, sheetsConfigured } from "./config";
+import * as inst from "./instantly";
+import { loadSheetsLive, snapshotBundle, type SheetsBundle } from "./sheets";
+import type {
+  Alert, Campaign, Capacity, Dashboard, DailyPoint, DriftCheck, FollowUpSection, InstantlyLive, Level, SourceState,
+} from "./types";
+
+const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 : 0);
+const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
+const codeOf = (name: string) => name.split("|")[0].trim();
+
+function dhakaNow(): Date {
+  return new Date(Date.now() + cfg.tzOffsetHours * 3600_000);
+}
+
+/** Start of the current Instantly billing month (renewal day, UTC midnight). */
+function cycleStart(): Date {
+  const now = new Date();
+  let y = now.getUTCFullYear();
+  let m = now.getUTCMonth();
+  if (now.getUTCDate() < cfg.cycleDay) {
+    m -= 1;
+    if (m < 0) { m = 11; y -= 1; }
+  }
+  return new Date(Date.UTC(y, m, cfg.cycleDay));
+}
+
+const iso = (d: Date) => d.toISOString();
+const ymd = (d: Date) => d.toISOString().slice(0, 10);
+
+async function loadSheets(): Promise<{ bundle: SheetsBundle; state: SourceState }> {
+  if (!sheetsConfigured()) {
+    return { bundle: snapshotBundle(), state: { configured: false, ok: true, mode: "snapshot" } };
+  }
+  try {
+    return { bundle: await loadSheetsLive(), state: { configured: true, ok: true, mode: "live" } };
+  } catch (e) {
+    return { bundle: snapshotBundle(), state: { configured: true, ok: false, mode: "snapshot", error: msg(e) } };
+  }
+}
+
+interface InstantlyBundle { campaigns: InstantlyLive[]; capacity: Partial<Capacity> }
+
+async function loadInstantly(): Promise<{ data: InstantlyBundle | null; state: SourceState }> {
+  if (!instantlyConfigured()) return { data: null, state: { configured: false, ok: false, mode: "off" } };
+  try {
+    const campaigns = await inst.fetchCampaigns();
+    const start = cycleStart();
+    const today = dhakaNow();
+    const now = new Date();
+
+    // Instantly filters by whole UTC days, so use plain dates. One daily call gives the bars, today and the cycle total.
+    const dhakaToday = ymd(today);
+    const [daily, boxes, steps] = await Promise.allSettled([
+      inst.fetchDaily(ymd(start), ymd(now)),
+      inst.fetchMailboxes(),
+      Promise.all(
+        campaigns.filter((c) => c.statusCode === 1).map(async (c) => {
+          try { return [c.id, await inst.fetchSteps(c.id)] as const; } catch { return [c.id, null] as const; }
+        }),
+      ),
+    ]);
+    if (steps.status === "fulfilled") {
+      const map = new Map(steps.value);
+      for (const c of campaigns) c.steps = map.get(c.id) ?? undefined;
+    }
+    const capacity: Partial<Capacity> = { cycleStart: ymd(start), cycleSent: null, sentToday: null, daily: [], mailboxes: boxes.status === "fulfilled" ? boxes.value : undefined };
+    if (daily.status === "fulfilled") {
+      const byDate = new Map(daily.value.map((p) => [p.date, p]));
+      capacity.cycleSent = daily.value.reduce((s, p) => s + p.sent, 0);
+      capacity.sentToday = byDate.get(dhakaToday)?.sent ?? 0;
+      const last14: DailyPoint[] = [];
+      for (let k = 13; k >= 0; k--) {
+        const day = ymd(new Date(now.getTime() - k * 86400_000));
+        last14.push(byDate.get(day) ?? { date: day, sent: 0, replies: 0 });
+      }
+      capacity.daily = last14;
+    }
+    return { data: { campaigns, capacity }, state: { configured: true, ok: true, mode: "live" } };
+  } catch (e) {
+    return { data: null, state: { configured: true, ok: false, mode: "off", error: msg(e) } };
+  }
+}
+
+function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { campaigns: Campaign[]; unmatched: Dashboard["unmatchedInstantly"] } {
+  const liveByCode = new Map<string, InstantlyLive>();
+  for (const l of live ?? []) liveByCode.set(codeOf(l.name), l);
+  const used = new Set<string>();
+
+  const campaigns = bundle.control.campaigns.map((s): Campaign => {
+    const l = liveByCode.get(s.code);
+    if (l) used.add(l.id);
+    const leads = s.leads; // lifetime count from the Sheet; Instantly only lists leads still in the campaign
+    const sent = l ? l.sent : s.sent;
+    const replies = l ? l.replies : s.replies; // live = real replies only; auto-replies kept apart
+    const bounces = l ? l.bounces : s.bounces;
+    const perStep = l?.steps && l.steps.length ? l.steps : s.perStep;
+    const base = (l?.started || perStep[0] || sent) as number;
+    return {
+      ...s, leads, sent, replies, bounces, perStep,
+      started: l ? l.started : null, inInstantly: l ? l.leads : null, autoReplies: l ? l.autoReplies : null,
+      perStepSource: l?.steps && l.steps.length ? "instantly" : "sheet",
+      status: l ? l.status : s.status,
+      live: l, instantlyName: l?.name,
+      replyRate: pct(replies, base), bounceRate: pct(bounces, base),
+      numbersFrom: l ? "instantly" : "sheet",
+    };
+  });
+  const unmatched = (live ?? []).filter((l) => !used.has(l.id)).map((l) => ({ name: l.name, status: l.status, sent: l.sent }));
+  return { campaigns, unmatched };
+}
+
+function buildDrift(bundle: SheetsBundle, campaigns: Campaign[]): DriftCheck[] {
+  const out: DriftCheck[] = [];
+  const sheetByCode = new Map(bundle.control.campaigns.map((c) => [c.code, c]));
+  for (const c of campaigns) {
+    const s = sheetByCode.get(c.code);
+    const l = c.live;
+    if (!s) continue;
+    if (!l) {
+      out.push({ level: "warn", campaign: c.code, check: "Exists in Instantly", sheet: "listed", instantly: "not found", note: "Sheet has this campaign but no Instantly campaign name starts with its code." });
+      continue;
+    }
+    const add = (level: Level, check: string, sheet: string, instantly: string, note = "") =>
+      out.push({ level, campaign: c.code, check, sheet, instantly, note });
+
+    add(s.status === l.status ? "ok" : "warn", "Status", s.status, l.status, s.status === l.status ? "" : "Change the status in CONTROL CENTER (or check why Instantly changed it).");
+    const sheetFirst = s.perStep[0];
+    if (sheetFirst !== undefined) {
+      add(sheetFirst === l.started ? "ok" : "warn", "First emails sent", String(sheetFirst), String(l.started), sheetFirst === l.started ? "" : "Sheet snapshot is behind. Ask Claude to refresh CONTROL CENTER.");
+    }
+    const sheetReplies = s.replies;
+    const liveReplies = l.replies + l.autoReplies;
+    add(sheetReplies === liveReplies ? "ok" : "warn", "Replies (real + auto)", String(sheetReplies), `${liveReplies} (${l.replies} real + ${l.autoReplies} auto)`, sheetReplies === liveReplies ? "" : "Counts differ. Instantly separates real replies from out-of-office auto-replies.");
+    const diff = Math.abs(s.sent - l.sent);
+    const tol = Math.max(10, Math.round(l.sent * 0.03));
+    add(diff <= tol ? "ok" : "warn", "Emails sent", String(s.sent), String(l.sent), diff <= tol ? "" : `Sheet is ${s.sent < l.sent ? "behind" : "ahead"} by ${diff}.`);
+    const nameCount = l.name.match(/\|\s*(\d+)\s*$/);
+    if (nameCount) {
+      const ok = Number(nameCount[1]) === s.leads;
+      add(ok ? "ok" : "warn", "Name shows lead count", nameCount[1], String(s.leads), ok ? "" : "Rename the campaign in Instantly so the number matches the Sheet.");
+    }
+  }
+  return out;
+}
+
+function buildAlerts(args: {
+  campaigns: Campaign[]; followups: FollowUpSection[]; drift: DriftCheck[]; capacity: Capacity;
+  sheets: SourceState; instantly: SourceState;
+}): Alert[] {
+  const { campaigns, followups, drift, capacity, sheets, instantly } = args;
+  const out: Alert[] = [];
+
+  if (instantly.configured && !instantly.ok) out.push({ level: "bad", title: "Instantly is not answering", detail: instantly.error ?? "Unknown error", where: "Instantly" });
+  if (sheets.configured && !sheets.ok) out.push({ level: "bad", title: "Google Sheets is not answering", detail: (sheets.error ?? "Unknown error") + " Showing the 8 Dec snapshot instead.", where: "Sheets" });
+
+  for (const c of campaigns) {
+    const code = c.live?.statusCode;
+    if (code !== undefined && code < 0) out.push({ level: "bad", title: `${c.code} is stopped by Instantly (${c.status})`, detail: "Check mailboxes and bounce protection in Instantly.", where: c.code });
+    if (c.status === "ACTIVE" && c.sent >= 20 && c.bounceRate > cfg.bounceAlert) {
+      out.push({ level: "bad", title: `${c.code} bounce rate is ${c.bounceRate}%`, detail: `${c.bounces} bounces on ${c.perStep[0] ?? c.sent} first emails. Your rule: pause above ${cfg.bounceAlert}%.`, where: c.code });
+    }
+  }
+
+  if (capacity.cycleSent !== null) {
+    const used = pct(capacity.cycleSent, capacity.limit);
+    if (used >= 90) out.push({ level: "bad", title: `Monthly email limit ${used}% used`, detail: `${capacity.cycleSent} of ${capacity.limit} sent since ${capacity.cycleStart}.`, where: "Instantly plan" });
+    else if (used >= 80) out.push({ level: "warn", title: `Monthly email limit ${used}% used`, detail: `${capacity.cycleSent} of ${capacity.limit} sent since ${capacity.cycleStart}.`, where: "Instantly plan" });
+  }
+  if (capacity.mailboxes && capacity.mailboxes.problem > 0) {
+    out.push({ level: "warn", title: `${capacity.mailboxes.problem} mailbox(es) not active`, detail: `${capacity.mailboxes.ok} of ${capacity.mailboxes.total} are active.`, where: "Instantly mailboxes" });
+  }
+
+  for (const sec of followups) {
+    for (const it of sec.items) {
+      if (it.status.startsWith("OWNER")) out.push({ level: "warn", title: `Needs you: ${it.who}${it.company && it.company !== "-" ? " (" + it.company + ")" : ""}`, detail: it.next || it.what, where: "Follow-ups" });
+      else if (it.status.startsWith("TO DO")) out.push({ level: "info", title: `To do: ${it.who}`, detail: it.next, where: "Follow-ups" });
+    }
+  }
+
+  const bad = drift.filter((d) => d.level === "warn" || d.level === "bad");
+  if (bad.length) out.push({ level: "warn", title: `${bad.length} Instantly-vs-Sheets mismatch${bad.length > 1 ? "es" : ""}`, detail: bad.slice(0, 3).map((d) => `${d.campaign} ${d.check}`).join(", ") + (bad.length > 3 ? "..." : ""), where: "Sync health" });
+
+  const rank: Record<Level, number> = { bad: 0, warn: 1, info: 2, ok: 3 };
+  return out.sort((a, b) => rank[a.level] - rank[b.level]);
+}
+
+async function build(): Promise<Dashboard> {
+  const [{ bundle, state: sheetsState }, { data: li, state: instState }] = await Promise.all([loadSheets(), loadInstantly()]);
+  const { campaigns, unmatched } = mergeCampaigns(bundle, li?.campaigns ?? null);
+
+  const capacity: Capacity = {
+    cycleStart: li?.capacity.cycleStart ?? ymd(cycleStart()),
+    cycleSent: li?.capacity.cycleSent ?? null,
+    limit: cfg.monthlyLimit,
+    sentToday: li?.capacity.sentToday ?? null,
+    daily: li?.capacity.daily ?? [],
+    mailboxes: li?.capacity.mailboxes,
+  };
+
+  const drift = li ? buildDrift(bundle, campaigns) : [];
+  const firstTouch = campaigns.filter((c) => !c.code.endsWith("-FU"));
+  const sum = (f: (c: Campaign) => number, list = campaigns) => list.reduce((s, c) => s + f(c), 0);
+  const sent = sum((c) => c.sent);
+  const replies = sum((c) => c.replies);
+  const bounces = sum((c) => c.bounces);
+  const base = sum((c) => c.started ?? c.perStep[0] ?? 0, firstTouch) || sent;
+
+  return {
+    generatedAt: new Date().toISOString(),
+    sources: { instantly: instState, sheets: sheetsState },
+    campaigns,
+    totals: {
+      leads: sum((c) => c.leads, firstTouch), sent, replies, bounces,
+      replyRate: pct(replies, base), bounceRate: pct(bounces, base),
+      autoReplies: li ? sum((c) => c.autoReplies ?? 0) : null,
+      activeCampaigns: campaigns.filter((c) => c.status === "ACTIVE").length,
+      followupsToGo: sum((c) => c.followupsToGo ?? 0),
+    },
+    followups: bundle.followups,
+    status: bundle.status,
+    insights: bundle.control.insights,
+    alerts: buildAlerts({ campaigns, followups: bundle.followups, drift, capacity, sheets: sheetsState, instantly: instState }),
+    drift,
+    capacity,
+    unmatchedInstantly: unmatched,
+  };
+}
+
+let cache: { at: number; value: Dashboard } | null = null;
+let inflight: Promise<Dashboard> | null = null;
+
+/** 45-second cache so many open tabs do not hammer Instantly or Google. */
+export async function getDashboard(fresh = false): Promise<Dashboard> {
+  if (!fresh && cache && Date.now() - cache.at < 45_000) return cache.value;
+  inflight ??= build().then((v) => { cache = { at: Date.now(), value: v }; return v; }).finally(() => { inflight = null; });
+  return inflight;
+}
