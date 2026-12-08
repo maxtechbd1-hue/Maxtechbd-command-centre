@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import type { Alert, Campaign, Dashboard as Data, DriftCheck, FollowUp, Level } from "@/lib/types";
+import type { Alert, Campaign, Dashboard as Data, DriftCheck, FollowUp, Level, ReplyItem } from "@/lib/types";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const when = (iso: string) =>
@@ -34,11 +34,14 @@ function Kpis({ d }: { d: Data }) {
         <div className="v">{fmt(t.sent)}</div>
         <div className="s">{cap.sentToday !== null ? `${fmt(cap.sentToday)} today` : "all UK campaigns, all time"}</div>
       </div>
-      <div className="card kpi">
-        <div className="l">Replies</div>
+      <a href="#replies" className="card kpi link">
+        <div className="l">Real replies</div>
         <div className="v">{fmt(t.replies)}</div>
-        <div className="s">{t.autoReplies !== null ? `${t.replyRate}% of leads started · +${t.autoReplies} auto-replies` : `${t.replyRate}% · may include out-of-office`}</div>
-      </div>
+        <div className="s">
+          {d.replyStats.unreadReal > 0 ? <b className="warn-t">{d.replyStats.unreadReal} unread · </b> : null}
+          {t.autoReplies !== null ? `${t.replyRate}% reply rate · +${t.autoReplies} auto` : `${t.replyRate}% · may include out-of-office`}
+        </div>
+      </a>
       <div className={`card kpi ${bounceBad ? "bad" : ""}`}>
         <div className="l">Bounces</div>
         <div className="v">{fmt(t.bounces)}</div>
@@ -61,6 +64,7 @@ function Kpis({ d }: { d: Data }) {
           {cap.cycleSent === null ? "connect Instantly to see" : `${fmt(cap.cycleSent)} of ${fmt(cap.limit)} since ${cap.cycleStart}`}
         </div>
         {used !== null && <div className={`meter ${meterCls}`}><i style={{ width: `${Math.min(100, used)}%` }} /></div>}
+        {d.pace && <div className="s" style={{ marginTop: 6 }}>Pace {d.pace.last7PerDay}/day → ~{fmt(d.pace.projected)} by {d.pace.cycleEnd.slice(5)} ({d.pace.projectedPct}%)</div>}
       </div>
     </div>
   );
@@ -113,6 +117,72 @@ function DailyBars({ d }: { d: Data }) {
       </div>
       <div className="axis">{pts.map((p) => <span key={p.date}>{p.date.slice(8)}</span>)}</div>
     </div>
+  );
+}
+
+
+/* ---------- Replies inbox ---------- */
+const enc = encodeURIComponent;
+const gmailLink = (r: ReplyItem) => {
+  const first = (r.fromName.split(/[ ,]+/).filter(Boolean).pop() && !r.fromName.includes(",") ? r.fromName.split(" ")[0] : r.fromName.split(",").pop()?.trim().split(" ")[0]) || "there";
+  const su = /^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject}`;
+  return `https://mail.google.com/mail/?authuser=info%40getmaxtechbd.com&view=cm&fs=1&to=${enc(r.fromEmail)}&su=${enc(su)}&body=${enc(`Hi ${first},\n\n\n`)}`;
+};
+const uniboxLink = (r: ReplyItem) => `https://app.instantly.ai/app/unibox/${r.threadId}`;
+const ago = (iso: string) => {
+  const m = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`;
+};
+
+function Replies({ d }: { d: Data }) {
+  const [tab, setTab] = useState<"real" | "auto">("real");
+  const [open, setOpen] = useState<string | null>(null);
+  const [q, setQ] = useState("");
+  const list = d.replies.filter((r) => (tab === "real" ? !r.auto : r.auto)).filter((r) => !q || `${r.fromEmail} ${r.fromName} ${r.subject} ${r.campaignCode}`.toLowerCase().includes(q.toLowerCase()));
+  const st = d.replyStats;
+  return (
+    <section id="replies">
+      <div className="sec-h"><h2>Replies inbox</h2><p>Latest {d.replies.length} received in Instantly · answer from Gmail with one click</p></div>
+      <div className="filters">
+        <button className="chip" aria-pressed={tab === "real"} onClick={() => setTab("real")}>Real replies ({st.real})</button>
+        <button className="chip" aria-pressed={tab === "auto"} onClick={() => setTab("auto")}>Auto-replies ({st.auto})</button>
+        <input className="search" placeholder="Search name, email, campaign…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <span className="small">{st.unreadReal} unread · {st.positive} marked interested · {st.last24h} in the last 24 h</span>
+      </div>
+      <div className="card">
+        {d.sources.instantly.mode !== "live" ? <div className="empty">Connect Instantly to see replies here.</div> : list.length === 0 ? <div className="empty">Nothing here.</div> : (
+          <ul className="inbox">
+            {list.map((r) => (
+              <li key={r.id} className={r.unread ? "unread" : ""}>
+                <div className="in-row" onClick={() => setOpen(open === r.id ? null : r.id)}>
+                  <div className="in-from">
+                    <b>{r.fromName || r.fromEmail}</b>
+                    <span className="small">{r.fromName ? r.fromEmail : ""}</span>
+                  </div>
+                  <div className="in-sub"><span className="in-s">{r.subject || "(no subject)"}</span><span className="small"> — {r.preview}</span></div>
+                  <div className="in-meta">
+                    {r.campaignCode && <span className="pill mute">{r.campaignCode}</span>}
+                    {(r.interest ?? 0) > 0 && <span className="pill good">interested</span>}
+                    {(r.interest ?? 0) < 0 && <span className="pill bad">not interested</span>}
+                    <span className="small">{ago(r.at)}</span>
+                  </div>
+                </div>
+                {open === r.id && (
+                  <div className="in-body">
+                    <pre>{r.body || "(empty)"}</pre>
+                    <div className="in-actions">
+                      <a className="btn primary" href={gmailLink(r)} target="_blank" rel="noreferrer">Reply in Gmail</a>
+                      <a className="btn" href={uniboxLink(r)} target="_blank" rel="noreferrer">Open in Unibox</a>
+                      <button className="btn" onClick={() => void navigator.clipboard?.writeText(r.fromEmail)}>Copy email</button>
+                    </div>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -381,12 +451,16 @@ export default function Dashboard({ initial }: { initial: Data }) {
   const [auto, setAuto] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
+  const [tick, setTick] = useState(0);
+  const [fetchedAt, setFetchedAt] = useState(() => Date.now());
+
   const refresh = useCallback(async (fresh: boolean) => {
     setBusy(true);
     try {
       const r = await fetch(`/api/dashboard${fresh ? "?fresh=1" : ""}`, { cache: "no-store" });
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       setD((await r.json()) as Data);
+      setFetchedAt(Date.now());
       setErr(null);
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
@@ -395,11 +469,16 @@ export default function Dashboard({ initial }: { initial: Data }) {
     }
   }, []);
 
+  // Poll every 15 s while the tab is visible, refresh at once when you come back to the tab, tick the "ago" label every second.
   useEffect(() => {
     if (!auto) return;
-    const t = setInterval(() => { if (document.visibilityState === "visible") void refresh(false); }, 60_000);
-    return () => clearInterval(t);
-  }, [auto, refresh]);
+    const poll = setInterval(() => { if (document.visibilityState === "visible") void refresh(false); }, 15_000);
+    const onVis = () => { if (document.visibilityState === "visible" && Date.now() - fetchedAt > 5_000) void refresh(false); };
+    document.addEventListener("visibilitychange", onVis);
+    return () => { clearInterval(poll); document.removeEventListener("visibilitychange", onVis); };
+  }, [auto, refresh, fetchedAt]);
+  useEffect(() => { const t = setInterval(() => setTick((x) => x + 1), 1000); return () => clearInterval(t); }, []);
+  const secs = Math.max(0, Math.round((Date.now() - fetchedAt) / 1000)) + (tick * 0);
 
   const ins = d.sources.instantly;
   const sh = d.sources.sheets;
@@ -411,15 +490,15 @@ export default function Dashboard({ initial }: { initial: Data }) {
         <div className="top-in">
           <div className="brand">MaxTech UK Command Center<small>Instantly + Google Sheets</small></div>
           <nav className="nav">
-            <a href="#today">Today</a><a href="#campaigns">Campaigns</a><a href="#followups">Follow-ups</a><a href="#pipeline">Pipeline</a><a href="#sync">Sync</a>
+            <a href="#today">Today</a><a href="#replies">Replies</a><a href="#campaigns">Campaigns</a><a href="#followups">Follow-ups</a><a href="#pipeline">Pipeline</a><a href="#sync">Sync</a>
           </nav>
           <div className="spacer" />
           <span className={`pill ${ins.mode === "live" ? "good" : ins.configured ? "bad" : "info"}`}>Instantly: {ins.mode === "live" ? "live" : ins.configured ? "error" : "not connected"}</span>
           <span className={`pill ${sh.mode === "live" ? "good" : sh.configured ? "bad" : "info"}`}>Sheets: {sh.mode === "live" ? "live" : sh.configured ? "error" : "snapshot"}</span>
-          <span className="upd">Updated {when(d.generatedAt)} Dhaka</span>
+          <span className="upd"><i className={`live ${err ? "off" : ""}`} />{err ? "offline" : `Updated ${secs}s ago`} · {when(d.generatedAt)} Dhaka</span>
           <button className="btn" disabled={busy} onClick={() => void refresh(true)}>{busy ? "Refreshing…" : "Refresh"}</button>
           <label className="small" style={{ display: "flex", gap: 6, alignItems: "center" }}>
-            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto (60s)
+            <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto (15s)
           </label>
         </div>
       </header>
@@ -449,6 +528,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
           </div>
         </section>
 
+        <Replies d={d} />
         <Campaigns d={d} />
         <FollowUps d={d} />
         <Pipeline d={d} />
@@ -462,7 +542,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
         )}
 
         <p className="foot">
-          Read-only: this page never sends, edits or deletes anything in Instantly or in your Sheets. Data is cached for 45 seconds. Open <code>/api/health</code> to test each connection.
+          Read-only: this page never sends, edits or deletes anything in Instantly or in your Sheets. Data refreshes every 15 seconds (Instantly 10 s, Sheets 30 s, replies 20 s). Open <code>/api/health</code> to test each connection.
         </p>
       </main>
     </>
