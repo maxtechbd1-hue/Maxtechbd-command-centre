@@ -138,8 +138,9 @@ export function addUsRows(base: StatusSummary, rows: string[][]): StatusSummary 
     if (/^DO NOT SEND/i.test(t)) { status = "EXCLUDED"; camp = "US apparel (not sent)"; }
     else if (w) { status = "IN INSTANTLY"; camp = w.split(" ")[0]; }
     base.total[status] = (base.total[status] ?? 0) + 1;
-    base.byCampaign[camp] ??= {};
-    base.byCampaign[camp][status] = (base.byCampaign[camp][status] ?? 0) + 1;
+    const bc = (base.byCampaign ??= {});
+    bc[camp] ??= {};
+    bc[camp][status] = (bc[camp][status] ?? 0) + 1;
     base.rows++;
   }
   return base;
