@@ -45,8 +45,27 @@ interface RawAnalytics {
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : 0);
 
+interface RawListed { id: string; name: string; status?: number }
+
+/** Every campaign in the workspace, including brand-new ones that the analytics endpoint leaves out until their first send. */
+async function listAllCampaigns(): Promise<RawListed[]> {
+  const out: RawListed[] = [];
+  let cursor: string | undefined;
+  for (let page = 0; page < 10; page++) {
+    const res = await api<{ items?: RawListed[]; next_starting_after?: string }>("/campaigns", { limit: 100, starting_after: cursor });
+    out.push(...(res.items ?? []));
+    cursor = res.next_starting_after;
+    if (!cursor) break;
+  }
+  return out;
+}
+
 export async function fetchCampaigns(): Promise<InstantlyLive[]> {
-  const rows = await api<RawAnalytics[]>("/campaigns/analytics");
+  const analytics = await api<RawAnalytics[]>("/campaigns/analytics");
+  const have = new Set(analytics.map((r) => r.campaign_id));
+  let listed: RawListed[] = [];
+  try { listed = await listAllCampaigns(); } catch { /* analytics alone is still right for campaigns that have sent */ }
+  const rows: RawAnalytics[] = [...analytics, ...listed.filter((c) => !have.has(c.id)).map((c) => ({ campaign_id: c.id, campaign_name: c.name, campaign_status: c.status ?? 0 }))];
   return rows.map((r) => ({
     id: r.campaign_id,
     name: r.campaign_name,
