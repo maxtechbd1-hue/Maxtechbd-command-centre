@@ -103,7 +103,7 @@ async function loadInstantlyRaw(): Promise<{ data: InstantlyBundle | null; state
 }
 
 let lastGoodSheets: { bundle: SheetsBundle; at: string } | null = null;
-const loadSheets = cached(30_000, async () => {
+const loadSheets = cached(15_000, async () => {
   const at = new Date().toISOString();
   try {
     const r = await loadSheetsRaw();
@@ -171,7 +171,21 @@ function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { c
       numbersFrom: l ? "instantly" : "sheet",
     };
   });
-  const unmatched = (live ?? []).filter((l) => !used.has(l.id)).map((l) => ({ name: l.name, status: l.status, sent: l.sent }));
+  // Every Instantly campaign shows up, even when CONTROL CENTER has no row for it yet.
+const extra = (live ?? []).filter((l) => !used.has(l.id));
+const unmatched = extra.map((l) => ({ name: l.name, status: l.status, sent: l.sent }));
+for (const l of extra) {
+const xSteps = l.steps ?? [];
+const f = calcFollowups({ status: l.status, leads: l.leads, started: l.started, sent: l.sent, perStep: xSteps, seqLen: l.seqLen ?? null });
+const xBase = (l.started || xSteps[0] || l.sent) as number;
+campaigns.push({
+code: codeOf(l.name), segment: "Not in CONTROL CENTER", status: l.status, icp: "", scoreText: "", scoreAvg: null, tierMix: "", pain: "", offer: "",
+leads: l.leads, sent: l.sent, perStep: xSteps, replies: l.replies, bounces: l.bounces, followupsSent: f.sentFollowups, followupsToGoText: f.text, followupsToGo: f.toGo,
+row: 0, emails: ["", "", "", ""], nextAction: "Found in Instantly. Add a row in CONTROL CENTER to show the plan details here.",
+started: l.started, inInstantly: l.leads, autoReplies: l.autoReplies, perStepSource: xSteps.length ? "instantly" : "sheet",
+live: l, instantlyName: l.name, replyRate: pct(l.replies, xBase), bounceRate: pct(l.bounces, xBase), numbersFrom: "instantly",
+});
+}
   return { campaigns, unmatched };
 }
 
@@ -304,6 +318,22 @@ export async function runSync(force = false): Promise<{ updated: number; skipped
   }
 }
 
+const regionOf = (code: string) => (/^US\b/i.test(code) ? "US" : /^(FRT|ERP|MFG)/i.test(code) ? "UK" : "Other");
+
+function buildRegions(campaigns: Campaign[]): NonNullable<Dashboard["regions"]> {
+const m = new Map<string, { region: string; campaigns: number; active: number; leads: number; sent: number; replies: number; bounces: number }>();
+for (const c of campaigns) {
+const k = regionOf(c.code);
+const g = m.get(k) ?? { region: k, campaigns: 0, active: 0, leads: 0, sent: 0, replies: 0, bounces: 0 };
+g.campaigns++;
+if (c.status === "ACTIVE") g.active++;
+if (!c.code.endsWith("-FU")) g.leads += c.leads;
+g.sent += c.sent; g.replies += c.replies; g.bounces += c.bounces;
+m.set(k, g);
+}
+return [...m.values()].sort((a, b) => a.region.localeCompare(b.region));
+}
+
 async function build(force = false): Promise<Dashboard> {
   const [{ bundle, state: sheetsState }, { data: li, state: instState }, rawReplies, doneIds] = await Promise.all([loadSheets(force), loadInstantly(force), loadRepliesRaw(force), loadDone(force)]);
   const { campaigns, unmatched } = mergeCampaigns(bundle, li?.campaigns ?? null);
@@ -355,6 +385,7 @@ async function build(force = false): Promise<Dashboard> {
     drift,
     capacity,
     unmatchedInstantly: unmatched,
+regions: buildRegions(campaigns),
     syncedAt: lastSyncAt,
     replies: inbox,
     replyStats,
