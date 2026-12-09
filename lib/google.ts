@@ -1,6 +1,8 @@
 import { JWT } from "google-auth-library";
 import { cfg, scriptConfigured } from "./config";
 
+export const FREIGHT_ID = process.env.SHEET_FREIGHT_ID || "1SYeRcJxFSJuKBc-yrppfa1c6vEiosuqx4et9lP-zONs";
+
 let client: JWT | null = null;
 
 function getClient(): JWT {
@@ -34,7 +36,7 @@ async function scriptBatchGet(url: string, ranges: string[], sheet: string): Pro
 /** Read several ranges of one spreadsheet. Returns one 2-D array per range (rows may be ragged). */
 export async function sheetsBatchGet(spreadsheetId: string, ranges: string[]): Promise<string[][][]> {
   if (scriptConfigured()) {
-    return scriptBatchGet(cfg.scriptUrl, ranges, spreadsheetId === cfg.planBId ? "planb" : "tracker");
+    return scriptBatchGet(cfg.scriptUrl, ranges, spreadsheetId === cfg.planBId ? "planb" : spreadsheetId === FREIGHT_ID ? "freight" : "tracker");
   }
   const qs = ranges.map((r) => "ranges=" + encodeURIComponent(r)).join("&");
   const url = `https://sheets.googleapis.com/v4/spreadsheets/${spreadsheetId}/values:batchGet?${qs}&valueRenderOption=FORMATTED_VALUE&majorDimension=ROWS`;
