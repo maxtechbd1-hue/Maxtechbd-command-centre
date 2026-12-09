@@ -162,6 +162,7 @@ export interface Dashboard {
   drift: DriftCheck[];
   capacity: Capacity;
   unmatchedInstantly: { name: string; status: string; sent: number }[];
+  regions?: { region: string; campaigns: number; active: number; leads: number; sent: number; replies: number; bounces: number }[];
   replies: ReplyItem[];
   replyStats: { real: number; auto: number; unreadReal: number; positive: number; last24h: number; done: number };
   syncedAt: string | null; // last time the Sheet was updated from Instantly
