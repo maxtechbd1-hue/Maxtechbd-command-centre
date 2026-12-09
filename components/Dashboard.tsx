@@ -32,7 +32,7 @@ function Kpis({ d }: { d: Data }) {
       <div className="card kpi">
         <div className="l">Emails sent</div>
         <div className="v">{fmt(t.sent)}</div>
-        <div className="s">{cap.sentToday !== null ? `${fmt(cap.sentToday)} today` : "all UK campaigns, all time"}</div>
+        <div className="s">{cap.sentToday !== null ? `${fmt(cap.sentToday)} today` : "all campaigns, all time"}</div>
       </div>
       <a href="#replies" className="card kpi link">
         <div className="l">Real replies</div>
@@ -68,6 +68,24 @@ function Kpis({ d }: { d: Data }) {
       </div>
     </div>
   );
+}
+
+/* ---------- UK / US split ---------- */
+function Regions({ d }: { d: Data }) {
+const rs = d.regions ?? [];
+if (rs.length < 2) return null;
+return (
+<div className="card tbl-wrap" style={{ marginTop: 12 }}>
+<table>
+<thead><tr><th>Market</th><th className="num">Campaigns</th><th className="num">Active</th><th className="num">Leads</th><th className="num">Sent</th><th className="num">Real replies</th><th className="num">Bounces</th></tr></thead>
+<tbody>
+{rs.map((g) => (
+<tr key={g.region}><td className="code">{g.region}</td><td className="num">{g.campaigns}</td><td className="num">{g.active}</td><td className="num">{fmt(g.leads)}</td><td className="num">{fmt(g.sent)}</td><td className="num">{g.replies}</td><td className="num">{g.bounces}</td></tr>
+))}
+</tbody>
+</table>
+</div>
+);
 }
 
 /* ---------- Alerts + daily bars ---------- */
@@ -385,7 +403,7 @@ function Pipeline({ d }: { d: Data }) {
     <section id="pipeline">
       <div className="sec-h">
         <h2>Lead pipeline</h2>
-        <p>Where the {fmt(total)} PLAN B leads that carry a status stand (live from the Sheet).</p>
+        <p>Where the {fmt(total)} leads that carry a status stand: PLAN B, US apparel and freight second contacts (live from the Sheets).</p>
       </div>
       <div className="card pad">
         <div className="stack" role="img" aria-label="Lead status split">
@@ -518,7 +536,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
     <>
       <header className="top">
         <div className="top-in">
-          <div className="brand">MaxTech UK Command Center<small>Instantly + Google Sheets</small></div>
+          <div className="brand">MaxTech Command Center<small>Instantly + Google Sheets</small></div>
           <nav className="nav">
             <a href="#today">Today</a><a href="#replies">Replies</a><a href="#campaigns">Campaigns</a><a href="#followups">Follow-ups</a><a href="#pipeline">Pipeline</a><a href="#sync">Sync</a>
           </nav>
@@ -546,6 +564,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
 
         <section id="today" style={{ marginTop: 0 }}>
           <Kpis d={d} />
+<Regions d={d} />
           <div className="two">
             <div>
               <div className="sec-h" style={{ marginTop: 8 }}><h2>Needs your eyes</h2><p>{d.alerts.length} item{d.alerts.length === 1 ? "" : "s"}, most urgent first</p></div>
