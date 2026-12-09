@@ -1,5 +1,5 @@
 import { cfg, sheetsConfigured } from "./config";
-import { sheetsBatchGet } from "./google";
+import { sheetsBatchGet, FREIGHT_ID } from "./google";
 import type { Campaign, FollowUp, FollowUpSection, StatusSummary } from "./types";
 
 const cell = (r: string[], i: number) => (r[i] ?? "").toString().trim();
@@ -146,6 +146,25 @@ export function addUsRows(base: StatusSummary, rows: string[][]): StatusSummary 
   return base;
 }
 
+/** Freight master '2nd Contact 9 Dec' column M (status text): adds the second-contact leads to the status counts. */
+export function addSecondContactRows(base: StatusSummary, rows: string[][]): StatusSummary {
+  for (const r of rows) {
+    const t = cell(r, 0);
+    if (!t) continue;
+    let status = "READY";
+    let camp = "UK freight 2nd contact (not uploaded)";
+    if (/^uploaded/i.test(t)) { status = "IN INSTANTLY"; camp = (t.match(/FRT-\d+/i)?.[0] ?? "FRT-1").toUpperCase(); }
+    else if (/^(held|hold)/i.test(t)) { status = "HOLD"; camp = "UK freight 2nd contact (held)"; }
+    else if (/^(not uploaded|do not send)/i.test(t)) { status = "EXCLUDED"; camp = "UK freight 2nd contact (not sent)"; }
+    base.total[status] = (base.total[status] ?? 0) + 1;
+    const bc = (base.byCampaign ??= {});
+    bc[camp] ??= {};
+    bc[camp][status] = (bc[camp][status] ?? 0) + 1;
+    base.rows++;
+  }
+  return base;
+}
+
 export interface SheetsBundle {
   control: ControlData;
   followups: FollowUpSection[];
@@ -164,14 +183,15 @@ export function emptyBundle(): SheetsBundle {
 
 export async function loadSheetsLive(): Promise<SheetsBundle> {
   if (!sheetsConfigured()) throw new Error("Sheets not configured (set SHEET_*_URL + SHEETS_TOKEN, or a Google service account)");
-  const [[ctrl, fu, a1], [stat, us]] = await Promise.all([
+  const [[ctrl, fu, a1], [stat, us], [second]] = await Promise.all([
     sheetsBatchGet(cfg.trackerId, ["'CONTROL CENTER'!A4:T60", "'FOLLOW-UPS'!A1:G120", "'CONTROL CENTER'!A1:A1"]),
     sheetsBatchGet(cfg.planBId, ["'2 Qualification'!Y2:AA3000", "'US 1 Apparel'!T2:W400"]),
+    sheetsBatchGet(FREIGHT_ID, ["'2nd Contact 9 Dec'!M2:M400"]).catch(() => [[]] as string[][][]),
   ]);
   return {
     control: parseControl(ctrl, 4, a1?.[0]?.[0] ?? ""),
     followups: parseFollowUps(fu),
-    status: addUsRows(parseStatusRows(stat), us ?? []),
+    status: addSecondContactRows(addUsRows(parseStatusRows(stat), us ?? []), second ?? []),
     mode: "live",
   };
 }
