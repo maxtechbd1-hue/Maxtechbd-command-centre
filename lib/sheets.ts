@@ -49,7 +49,7 @@ export function parseControl(rows: string[][], firstRow = 4, title = ""): Contro
     const r = rows[i];
     const code = cell(r, c.code);
     if (!code) break;
-    if (code === "TOTAL UK") {
+    if (code === "TOTAL UK" || /^TOTAL\b/i.test(code)) {
       totalRow = firstRow + i;
       total = {
         leads: firstNumber(cell(r, c.leads)) ?? 0, sent: firstNumber(cell(r, c.sent)) ?? 0,
