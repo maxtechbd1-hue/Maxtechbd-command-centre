@@ -127,6 +127,24 @@ export function parseStatusRows(rows: string[][]): StatusSummary {
   return { total, byCampaign, rows: n, source: "sheet" };
 }
 
+/** PLAN B 'US 1 Apparel' columns T (status text) and W (campaign): adds the US apparel leads to the status counts. */
+export function addUsRows(base: StatusSummary, rows: string[][]): StatusSummary {
+  for (const r of rows) {
+    const t = cell(r, 0);
+    if (!t) continue;
+    const w = cell(r, 3);
+    let status = "READY";
+    let camp = "US apparel (not uploaded)";
+    if (/^DO NOT SEND/i.test(t)) { status = "EXCLUDED"; camp = "US apparel (not sent)"; }
+    else if (w) { status = "IN INSTANTLY"; camp = w.split(" ")[0]; }
+    base.total[status] = (base.total[status] ?? 0) + 1;
+    base.byCampaign[camp] ??= {};
+    base.byCampaign[camp][status] = (base.byCampaign[camp][status] ?? 0) + 1;
+    base.rows++;
+  }
+  return base;
+}
+
 export interface SheetsBundle {
   control: ControlData;
   followups: FollowUpSection[];
@@ -145,14 +163,14 @@ export function emptyBundle(): SheetsBundle {
 
 export async function loadSheetsLive(): Promise<SheetsBundle> {
   if (!sheetsConfigured()) throw new Error("Sheets not configured (set SHEET_*_URL + SHEETS_TOKEN, or a Google service account)");
-  const [[ctrl, fu, a1], [stat]] = await Promise.all([
+  const [[ctrl, fu, a1], [stat, us]] = await Promise.all([
     sheetsBatchGet(cfg.trackerId, ["'CONTROL CENTER'!A4:T60", "'FOLLOW-UPS'!A1:G120", "'CONTROL CENTER'!A1:A1"]),
-    sheetsBatchGet(cfg.planBId, ["'2 Qualification'!Y2:AA3000"]),
+    sheetsBatchGet(cfg.planBId, ["'2 Qualification'!Y2:AA3000", "'US 1 Apparel'!T2:W400"]),
   ]);
   return {
     control: parseControl(ctrl, 4, a1?.[0]?.[0] ?? ""),
     followups: parseFollowUps(fu),
-    status: parseStatusRows(stat),
+    status: addUsRows(parseStatusRows(stat), us ?? []),
     mode: "live",
   };
 }
