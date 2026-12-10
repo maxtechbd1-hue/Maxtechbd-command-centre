@@ -14,6 +14,11 @@ const pct = (a: number, b: number) => (b > 0 ? Math.round((a / b) * 1000) / 10 :
 const msg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 const codeOf = (name: string) => name.split("|")[0].trim();
 
+/** Never let one slow source hold the whole page: give up after ms and let the caller fall back to its last good data. */
+function withTimeout<T>(p: Promise<T>, ms: number, label: string): Promise<T> {
+  return Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error(`${label} took longer than ${Math.round(ms / 1000)} s`)), ms))]);
+}
+
 function dhakaNow(): Date {
   return new Date(Date.now() + cfg.tzOffsetHours * 3600_000);
 }
@@ -106,7 +111,7 @@ let lastGoodSheets: { bundle: SheetsBundle; at: string } | null = null;
 const loadSheets = cached(15_000, async () => {
   const at = new Date().toISOString();
   try {
-    const r = await loadSheetsRaw();
+    const r = await withTimeout(loadSheetsRaw(), 18_000, "Google Sheets");
     if (r.state.ok) lastGoodSheets = { bundle: r.bundle, at };
     return { ...r, state: { ...r.state, at } };
   } catch (e) {
@@ -125,12 +130,12 @@ export function rememberDone(id: string, undo: boolean) { if (undo) lastDone.del
 export async function forgetDoneCache() { await loadDone(true); }
 
 const loadInstantly = cached(10_000, async () => {
-  const r = await loadInstantlyRaw();
-  return { ...r, state: { ...r.state, at: new Date().toISOString() } };
-});
+const r = await withTimeout(loadInstantlyRaw(), 18_000, "Instantly").catch((e) => ({ data: null as InstantlyBundle | null, state: { configured: true, ok: false, mode: "off" as const, error: msg(e) } }));
+return { ...r, state: { ...r.state, at: new Date().toISOString() } };
+}, (v) => v.state.ok);
 const loadRepliesRaw = cached(20_000, async (): Promise<ReplyItem[] | null> => {
   if (!instantlyConfigured()) return null;
-  try { return await fetchReplies(new Map()); } catch { return null; }
+  try { return await withTimeout(fetchReplies(new Map()), 15_000, "Replies"); } catch { return null; }
 }, (v) => v !== null);
 
 function mergeCampaigns(bundle: SheetsBundle, live: InstantlyLive[] | null): { campaigns: Campaign[]; unmatched: Dashboard["unmatchedInstantly"] } {
