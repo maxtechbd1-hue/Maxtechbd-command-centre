@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "MaxTech UK Command Center",
+  title: "MaxTech Command Center",
   description: "Instantly + Google Sheets in one view",
   robots: { index: false, follow: false },
 };
