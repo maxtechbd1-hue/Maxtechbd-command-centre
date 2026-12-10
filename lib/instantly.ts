@@ -61,10 +61,12 @@ async function listAllCampaigns(): Promise<RawListed[]> {
 }
 
 export async function fetchCampaigns(): Promise<InstantlyLive[]> {
-  const analytics = await api<RawAnalytics[]>("/campaigns/analytics");
+  const [analytics, listedRes] = await Promise.all([
+    api<RawAnalytics[]>("/campaigns/analytics"),
+    listAllCampaigns().catch(() => [] as RawListed[]), // analytics alone is still right for campaigns that have sent
+  ]);
   const have = new Set(analytics.map((r) => r.campaign_id));
-  let listed: RawListed[] = [];
-  try { listed = await listAllCampaigns(); } catch { /* analytics alone is still right for campaigns that have sent */ }
+  const listed: RawListed[] = listedRes;
   const rows: RawAnalytics[] = [...analytics, ...listed.filter((c) => !have.has(c.id)).map((c) => ({ campaign_id: c.id, campaign_name: c.name, campaign_status: c.status ?? 0 }))];
   return rows.map((r) => ({
     id: r.campaign_id,
