@@ -10,8 +10,8 @@ export const cfg = {
   // Apps Script reader (no Google key needed): one /exec URL (serves both sheets) + a secret token
   scriptUrl: process.env.SHEETS_SCRIPT_URL?.trim() || "",
   sheetsToken: process.env.SHEETS_TOKEN?.trim() || "",
-  trackerId: process.env.SHEET_TRACKER_ID || "1XUejnh7pDqYdpsfXxCF0BQbB9A3BUWeEucXfVFMVyK8",
-  planBId: process.env.SHEET_PLAN_B_ID || "1j3M0NM3LaHe3s7jELvJlpSkLp8yTxfDsKjnkwgt-0G4",
+  trackerId: process.env.SHEET_TRACKER_ID || "13oS0qa-KIcFlTqshxqv1-EiH6NG_Y4I3bNnLhkKjrOc",
+  planBId: process.env.SHEET_PLAN_B_ID || "1vni9t_dPesc8p-OZpZAUpHD-TW6MNnFfhAUEJjoFxIs",
   monthlyLimit: num(process.env.INSTANTLY_MONTHLY_EMAIL_LIMIT, 5000),
   cycleDay: num(process.env.INSTANTLY_CYCLE_DAY, 24),
   bounceAlert: num(process.env.BOUNCE_ALERT_PERCENT, 3),
