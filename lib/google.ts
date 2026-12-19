@@ -16,19 +16,25 @@ function getClient(): JWT {
   return client;
 }
 
+/** Apps Script web apps now and then answer a good request with an HTML error page (403/429/5xx). Try again before giving up. */
+export async function scriptJson<T>(send: () => Promise<Response>): Promise<{ json: T | null; status: number }> {
+  let status = 0;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    if (attempt) await new Promise((r) => setTimeout(r, 1000 * 2 ** (attempt - 1)));
+    const res = await send();
+    status = res.status;
+    try { return { json: JSON.parse(await res.text()) as T, status }; } catch { /* not JSON: try again */ }
+  }
+  return { json: null, status };
+}
+
 async function scriptBatchGet(url: string, ranges: string[], sheet: string): Promise<string[][][]> {
   const qs = ranges.map((r) => "range=" + encodeURIComponent(r)).join("&");
-  const res = await fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(cfg.sheetsToken)}&sheet=${sheet}&${qs}`, {
+  const { json, status } = await scriptJson<{ error?: string; valueRanges?: { values?: string[][] }[] }>(() => fetch(`${url}${url.includes("?") ? "&" : "?"}token=${encodeURIComponent(cfg.sheetsToken)}&sheet=${sheet}&${qs}`, {
     redirect: "follow",
     cache: "no-store",
-  });
-  const text = await res.text();
-  let json: { error?: string; valueRanges?: { values?: string[][] }[] };
-  try {
-    json = JSON.parse(text);
-  } catch {
-    throw new Error(`Sheets script returned non-JSON (HTTP ${res.status}) - check the web app is deployed for "Anyone"`);
-  }
+  }));
+  if (!json) throw new Error(`Sheets script returned non-JSON (HTTP ${status}) - check the web app is deployed for "Anyone"`);
   if (json.error) throw new Error("Sheets script: " + json.error);
   return (json.valueRanges ?? []).map((v) => v.values ?? []);
 }
