@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-19T05:32:00.910Z",
+  "generatedAt": "2026-12-19T17:23:37.022Z",
   "sources": {
     "instantly": {
       "configured": true,
       "ok": true,
       "mode": "live",
-      "at": "2026-12-19T05:31:58.966Z"
+      "at": "2026-12-19T17:23:35.343Z"
     },
     "sheets": {
       "configured": true,
       "ok": true,
       "mode": "live",
-      "at": "2026-12-19T05:31:58.443Z"
+      "at": "2026-12-19T17:23:34.798Z"
     }
   },
   "campaigns": [
@@ -45,7 +45,7 @@
         "Day +7: 3-step approach (pick the master system, sync the rest, remove double entry). Offers a 2-minute video on reply 'video'.",
         "Day +12: closing note. Reply 'later' or 'no'."
       ],
-      "nextAction": "Watch replies daily. 119 finished leads were archived on 7 Dec.",
+      "nextAction": "Finished. 119 finished leads were archived on 7 Dec. Contact again from late Jan 2027 with a new angle.",
       "started": 204,
       "inInstantly": 63,
       "autoReplies": 14,
@@ -597,7 +597,7 @@
         "Day +2: closing note (waits were set to 1 day on 1 Dec).",
         "-"
       ],
-      "nextAction": "Send window 15:00-17:30 Dhaka. Check bounces after 15:30.",
+      "nextAction": "Finished. 1 bounce in 102. Contact again after 60-90 days, only with a new angle.",
       "started": 102,
       "inInstantly": 35,
       "autoReplies": 4,
@@ -652,7 +652,7 @@
         "Not stored in the sheet yet (see Instantly editor).",
         "-"
       ],
-      "nextAction": "Biggest queue. 3 bounces in 132 sent (2.3%). Check after 15:30. Pause if bounces pass 3%.",
+      "nextAction": "About 374 emails still to go. 5 bounces in 290 (1.7%). Pause if bounces pass 3%.",
       "started": 290,
       "inInstantly": 290,
       "autoReplies": 18,
@@ -711,7 +711,7 @@
         "-",
         "-"
       ],
-      "nextAction": "First sends 9 Dec 20:00 Dhaka (9:00 Eastern). Check bounce next morning. Pause if bounce is above 3% or any spam complaint. Decision date 31 Jan.",
+      "nextAction": "70 first emails sent, about 70 follow-ups to go. 2 bounces (2.9%), close to the 3% pause line. Decision date 31 Jan.",
       "started": 70,
       "inInstantly": 70,
       "autoReplies": 0,
@@ -1127,7 +1127,7 @@
     {
       "level": "warn",
       "title": "Needs you: John Stark (Water Tower Capital)",
-      "detail": "Draft email + 1-page concept ready for owner review (not sent)",
+      "detail": "Not sent (nothing to John found in info@). Review the draft and send from maxtech.bd1",
       "where": "Follow-ups"
     },
     {
