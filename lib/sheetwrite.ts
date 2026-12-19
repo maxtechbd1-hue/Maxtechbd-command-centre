@@ -1,20 +1,19 @@
 import { cfg, scriptConfigured } from "./config";
-import { sheetsBatchGet } from "./google";
+import { sheetsBatchGet, scriptJson } from "./google";
 
 /** POST to the Apps Script bridge (Google answers with a redirect; fetch follows it). */
 async function post(body: Record<string, unknown>): Promise<Record<string, unknown>> {
   if (!scriptConfigured()) throw new Error("Sheet write needs SHEETS_SCRIPT_URL and SHEETS_TOKEN");
-  const res = await fetch(cfg.scriptUrl, {
+  // Safe to repeat: every action here sets a value or adds an id only if it is missing.
+  const { json, status } = await scriptJson<Record<string, unknown>>(() => fetch(cfg.scriptUrl, {
     method: "POST",
     headers: { "Content-Type": "text/plain;charset=utf-8" },
     body: JSON.stringify({ token: cfg.sheetsToken, ...body }),
     redirect: "follow",
     cache: "no-store",
     signal: AbortSignal.timeout(25000),
-  });
-  const text = await res.text();
-  let json: Record<string, unknown>;
-  try { json = JSON.parse(text); } catch { throw new Error(`Sheets script returned non-JSON (HTTP ${res.status}). Redeploy the web app with the new write version.`); }
+  }));
+  if (!json) throw new Error(`Sheets script returned non-JSON (HTTP ${status}). Redeploy the web app with the new write version.`);
   if (json.error) throw new Error("Sheets script: " + String(json.error));
   return json;
 }
