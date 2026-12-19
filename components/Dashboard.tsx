@@ -354,7 +354,7 @@ function FollowUps({ d }: { d: Data }) {
     <section id="followups">
       <div className="sec-h">
         <h2>Follow-ups</h2>
-        <p>{needs} item{needs === 1 ? "" : "s"} still open. Hand-written replies go from info@getmaxtechbd.com.</p>
+        <p>{needs} item{needs === 1 ? "" : "s"} still open. Hand-written replies go from maxtech.bd1@gmail.com.</p>
       </div>
       <div className="filters">
         <input className="search" placeholder="Search a name or company" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search follow-ups" />
