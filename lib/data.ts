@@ -307,7 +307,7 @@ let lastSyncTry = 0;
 /** Make the Sheet match Instantly (CONTROL CENTER numbers). Safe to call often: only changed cells are written. */
 export async function runSync(force = false): Promise<{ updated: number; skipped?: string; ranges?: string[]; error?: string }> {
   if (!sheetsConfigured() || !instantlyConfigured()) return { updated: 0, skipped: "not configured" };
-  if (!force && Date.now() - lastSyncTry < 120_000) return { updated: 0, skipped: "synced less than 2 minutes ago" };
+  if (!force && Date.now() - lastSyncTry < 30_000) return { updated: 0, skipped: "synced less than 30 seconds ago" };
   lastSyncTry = Date.now();
   try {
     const [{ bundle, state: ss }, { data: li, state: is }] = await Promise.all([loadSheets(true), loadInstantly(true)]);
