@@ -1,17 +1,17 @@
 {
-  "generatedAt": "2026-12-19T05:28:35.781Z",
+  "generatedAt": "2026-12-19T05:32:00.910Z",
   "sources": {
     "instantly": {
       "configured": true,
       "ok": true,
       "mode": "live",
-      "at": "2026-12-19T05:28:33.694Z"
+      "at": "2026-12-19T05:31:58.966Z"
     },
     "sheets": {
       "configured": true,
       "ok": true,
       "mode": "live",
-      "at": "2026-12-19T05:28:33.181Z"
+      "at": "2026-12-19T05:31:58.443Z"
     }
   },
   "campaigns": [
@@ -1135,22 +1135,16 @@
       "title": "Needs you: Arthur Kane (WEFL)",
       "detail": "Decide whether to write to those four",
       "where": "Follow-ups"
-    },
-    {
-      "level": "warn",
-      "title": "2 Instantly-vs-Sheets mismatches",
-      "detail": "FRT-1 Status, MFG-4 Status",
-      "where": "Sync health"
     }
   ],
   "drift": [
     {
-      "level": "warn",
+      "level": "ok",
       "campaign": "FRT-1",
       "check": "Status",
-      "sheet": "ACTIVE",
+      "sheet": "COMPLETED",
       "instantly": "COMPLETED",
-      "note": "Change the status in CONTROL CENTER (or check why Instantly changed it)."
+      "note": ""
     },
     {
       "level": "ok",
@@ -1545,12 +1539,12 @@
       "note": ""
     },
     {
-      "level": "warn",
+      "level": "ok",
       "campaign": "MFG-4",
       "check": "Status",
-      "sheet": "ACTIVE",
+      "sheet": "COMPLETED",
       "instantly": "COMPLETED",
-      "note": "Change the status in CONTROL CENTER (or check why Instantly changed it)."
+      "note": ""
     },
     {
       "level": "ok",
