@@ -1,7 +1,7 @@
 import { JWT } from "google-auth-library";
 import { cfg, scriptConfigured } from "./config";
 
-export const FREIGHT_ID = process.env.SHEET_FREIGHT_ID || "1SYeRcJxFSJuKBc-yrppfa1c6vEiosuqx4et9lP-zONs";
+export const FREIGHT_ID = process.env.SHEET_FREIGHT_ID || "1Lp47NKKquXAnNutcTZALPALOng3mJQt4z1QoFRn5cK8";
 
 let client: JWT | null = null;
 
