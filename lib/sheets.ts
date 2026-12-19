@@ -92,7 +92,7 @@ export function parseFollowUps(rows: string[][]): FollowUpSection[] {
   for (const r of rows.slice(h + 1)) {
     const filled = r.filter((x) => (x ?? "").toString().trim() !== "").length;
     if (filled === 0) continue;
-    const m = cell(r, 0).match(/^([A-F])\.\s+(.*)$/);
+    const m = cell(r, 0).match(/^([A-H])\.\s+(.*)$/);
     if (filled === 1 && m) {
       cur = { key: m[1], title: m[2], items: [] };
       sections.push(cur);
