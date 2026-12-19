@@ -99,3 +99,5 @@ middleware.ts                 password gate
 - **Monitoring:** a failed monitor run makes GitHub email the repo owner. `/api/health` is `ok:true` only when Instantly, both Sheets and Sheet write all work.
 - **Tests:** `npx tsx --test tests/logic.test.ts` (runs in CI on every push).
 - **No made-up data:** the old 8 Dec snapshot fallback was removed. If a source fails the page shows the last good real data with a warning, or says it is not connected.
+
+<!-- Sheets moved to maxtech.bd1 on 19 Dec 2026 -->
