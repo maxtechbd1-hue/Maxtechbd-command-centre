@@ -44,7 +44,7 @@ Their message:
 ${input.body.slice(0, 1500) || "(empty)"}
 """
 ${context ? `\n${context}\n` : ""}
-Write a brief, warm, professional reply (3-5 sentences, plain text, no subject line, no markdown). Address what they actually said. If they asked a question, answer it directly or propose a concrete next step (e.g. a short call). If they said no or asked to be removed, write a graceful one-line acknowledgement instead. Do not invent facts, prices, or promises not implied by their message. End with "Best,\nMaxTech BD" on its own line.`;
+Write a brief, warm, professional reply (3-5 sentences, plain text, no subject line, no markdown). Address what they actually said. If they asked a question you can answer from what's given above, answer it; otherwise propose a concrete next step (e.g. a short call) instead of guessing. If they said no or asked to be removed, write a graceful one-line acknowledgement instead. Never invent facts, prices, contact details (phone numbers, emails, names) or promises not given above - if they ask for something not given above, say it'll be shared on the call instead of making it up. End with "Best,\nMaxTech BD" on its own line.`;
 
   const res = await fetch(`${BASE}?key=${encodeURIComponent(key)}`, {
     method: "POST",
