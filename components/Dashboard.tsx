@@ -609,7 +609,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
 
-  // Separate, much slower cadence than the 15s dashboard poll - an AI call is slow and costs a little, so it refreshes every 10 min instead.
+  // Separate, much slower cadence than the 15s dashboard poll - an AI call is slow and the free Gemini tier has a daily quota.
   useEffect(() => {
     if (!d.aiConfigured) return;
     let stop = false;
@@ -628,7 +628,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
       }
     };
     void load();
-    const t = setInterval(load, 10 * 60_000);
+    const t = setInterval(load, 30 * 60_000);
     return () => { stop = true; clearInterval(t); };
   }, [d.aiConfigured]);
 

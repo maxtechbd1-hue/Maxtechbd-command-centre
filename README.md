@@ -74,7 +74,7 @@ The page reads these ranges (change them in `lib/sheets.ts` if you move things):
 - With the same key, two more things turn on automatically, both read-only and both grounded only in the numbers already on the
   page (the prompts tell Gemini to leave a field empty rather than invent anything):
   - **AI insights** (near "Needs your eyes"): up to 3 one-sentence campaign comparisons, a mailbox-priority note, and a one-line
-    "why this matters" under alerts that have one. Calls `/api/insights`, cached 10 minutes.
+    "why this matters" under alerts that have one. Calls `/api/insights`, cached 30 minutes (the free Gemini tier has a daily quota).
   - **Reply triage**: each "to answer" reply gets a small AI tag (interested / not interested / has a question / other) with the
     reason as a tooltip, and the list sorts interested/question first. Calls `/api/triage`, classified once per reply (cached by id).
 

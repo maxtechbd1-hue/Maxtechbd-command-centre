@@ -3,6 +3,16 @@ const BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:g
 
 export const geminiConfigured = () => (process.env.GEMINI_API_KEY || "").trim().length > 0;
 
+/** Turns a raw Gemini error into something worth showing on the page instead of a JSON blob. */
+export function friendlyGeminiError(e: unknown): string {
+  const raw = e instanceof Error ? e.message : String(e);
+  if (/GEMINI_API_KEY/i.test(raw)) return raw;
+  if (/\b429\b|RESOURCE_EXHAUSTED|quota/i.test(raw)) return "Gemini's free tier hit its rate limit for now - this clears on its own, try again in a few minutes.";
+  if (/\b503\b|UNAVAILABLE|high demand/i.test(raw)) return "Gemini is overloaded right now - try again in a moment.";
+  if (/aborted due to timeout/i.test(raw)) return "Gemini took too long to answer - try again.";
+  return raw.slice(0, 200);
+}
+
 export interface DraftInput {
   fromName: string;
   subject: string;
