@@ -17,6 +17,11 @@ interface Turn {
   error?: boolean;
 }
 
+/** The model is told to answer in plain text, but sometimes slips in markdown anyway - strip it before it's shown raw. */
+function plainText(s: string): string {
+  return s.replace(/\*\*(.+?)\*\*/g, "$1").replace(/^[ \t]*[-*]\s+/gm, "• ");
+}
+
 /** Floating chat assistant (Groq) - reads the live dashboard, answers in plain language, and can trigger a sync or mark a reply done. Nothing else. */
 export default function Assistant() {
   const [open, setOpen] = useState(false);
@@ -66,7 +71,7 @@ export default function Assistant() {
             {turns.length === 0 && <div className="empty">Ask about your campaigns, replies, or mailboxes - e.g. "কোন ক্যাম্পেইন সবচেয়ে খারাপ করছে?"</div>}
             {turns.map((t, i) => (
               <div key={i} className={`assistant-msg ${t.message.role}`}>
-                <div className={`assistant-bubble ${t.error ? "warn" : ""}`}>{t.message.content}</div>
+                <div className={`assistant-bubble ${t.error ? "warn" : ""}`}>{t.message.role === "assistant" ? plainText(t.message.content) : t.message.content}</div>
                 {t.actions && t.actions.length > 0 && (
                   <div className="assistant-actions">{t.actions.map((a, j) => <span key={j} className="pill good">✓ {a.detail}</span>)}</div>
                 )}

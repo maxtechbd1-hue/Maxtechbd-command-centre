@@ -221,7 +221,7 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 .assistant-body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 12px 14px; display: flex; flex-direction: column; gap: 10px; }
 .assistant-msg { display: flex; min-width: 0; }
 .assistant-msg.user { justify-content: flex-end; }
-.assistant-bubble { max-width: 86%; padding: 8px 12px; border-radius: 12px; background: var(--surface-2); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
+.assistant-bubble { max-width: 86%; padding: 8px 12px; border-radius: 12px; background: var(--bg); border: 1px solid var(--line); white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; }
 .assistant-msg.user .assistant-bubble { background: var(--blue); color: #fff; }
 .assistant-bubble.warn { background: var(--warn-bg); color: var(--warn); }
 .assistant-loading { color: var(--muted); font-style: italic; }
