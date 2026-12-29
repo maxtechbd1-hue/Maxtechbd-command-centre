@@ -609,12 +609,13 @@ export default function Dashboard({ initial }: { initial: Data }) {
   const [aiLoading, setAiLoading] = useState(false);
   const [aiErr, setAiErr] = useState<string | null>(null);
 
-  // Separate, much slower cadence than the 15s dashboard poll - an AI call is slow and the free Gemini tier has a daily quota.
+  // Only once, when the page is opened - not on a timer. The server's own 30-min cache still
+  // protects Gemini's free-tier quota if the page gets reloaded often.
   useEffect(() => {
     if (!d.aiConfigured) return;
     let stop = false;
-    const load = async () => {
-      setAiLoading(true);
+    setAiLoading(true);
+    void (async () => {
       try {
         const r = await fetch("/api/insights", { cache: "no-store" });
         const j = (await r.json()) as { ok: boolean; insights?: AiInsights; error?: string };
@@ -626,10 +627,9 @@ export default function Dashboard({ initial }: { initial: Data }) {
       } finally {
         if (!stop) setAiLoading(false);
       }
-    };
-    void load();
-    const t = setInterval(load, 30 * 60_000);
-    return () => { stop = true; clearInterval(t); };
+    })();
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [d.aiConfigured]);
 
   const refresh = useCallback(async (fresh: boolean) => {
