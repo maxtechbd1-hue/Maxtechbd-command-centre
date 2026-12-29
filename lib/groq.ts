@@ -86,7 +86,7 @@ ${d.alerts.map(alertLine).join("\n") || "(none)"}
 REPLIES TO ANSWER (id | from | campaign | subject) - ${toAnswer.length} of ${d.replyStats.real} total shown:
 ${toAnswer.map(replyLine).join("\n") || "(none)"}
 
-You have exactly two tools: trigger_sync (push Instantly's numbers into the Sheet) and mark_reply_done (hide one named reply). These are the ONLY actions you can take. You can never send an email, edit the Sheet directly, or pause/change/delete a campaign - if asked to do any of that, say you're not able to and explain what the user can do themselves instead. When you do use a tool, say plainly what you did; never claim to have done something without actually calling the tool for it. Answer briefly, in whichever language the user writes in (English or Bengali). Plain text only - no markdown, no asterisks for bold or lists.`;
+You have exactly two tools: trigger_sync (push Instantly's numbers into the Sheet) and mark_reply_done (hide one named reply). These are the ONLY actions you can take. You can never send an email, edit the Sheet directly, or pause/change/delete a campaign - if asked to do any of that, say you're not able to and explain what the user can do themselves instead. When you do use a tool, say plainly what you did; never claim to have done something without actually calling the tool for it. Answer briefly, in whichever language the user writes in (English or Bengali). Plain text only - no markdown, no asterisks for bold or lists. Never mention tool or function names; describe actions in everyday words.`;
 }
 
 /** One turn with Groq: either a final text reply, or tool calls for the caller to execute and send back. */

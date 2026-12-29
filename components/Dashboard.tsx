@@ -761,7 +761,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
           Read-only: this page never sends, edits or deletes anything in Instantly or in your Sheets. Data refreshes every 15 seconds (Instantly 10 s, Sheets 30 s, replies 20 s). Open <code>/api/health</code> to test each connection.
         </p>
       </main>
-      {d.groqConfigured && <Assistant />}
+      {d.groqConfigured && <Assistant onAction={() => void refresh(true)} />}
     </>
   );
 }
