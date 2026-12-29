@@ -1,4 +1,7 @@
-const MODEL = "gemini-3.5-flash";
+// "-lite" gets a far higher free-tier daily quota than the plain Flash models, for near-identical quality on a
+// short task like this. gemini-3.5-flash-lite would split the quota across a second bucket, but it rejects
+// thinkingConfig outright (confirmed via a live test), so gemini-3.1-flash-lite is the only safe "-lite" choice.
+const MODEL = "gemini-3.1-flash-lite";
 const BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 export const geminiConfigured = () => (process.env.GEMINI_API_KEY || "").trim().length > 0;

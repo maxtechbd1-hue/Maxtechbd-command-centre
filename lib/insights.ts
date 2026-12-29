@@ -1,6 +1,7 @@
 import type { AiInsights, Alert, Campaign, Capacity } from "./types";
 
-const MODEL = "gemini-3.5-flash";
+// Same model as draft/triage (see lib/gemini.ts) - the only "-lite" model that still supports thinkingConfig.
+const MODEL = "gemini-3.1-flash-lite";
 const BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const campaignLine = (c: Campaign) =>

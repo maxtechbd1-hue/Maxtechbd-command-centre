@@ -1,6 +1,8 @@
 import type { Triage } from "./types";
 
-const MODEL = "gemini-3.5-flash";
+// Same model as draft/insights (see lib/gemini.ts): gemini-3.5-flash-lite rejects thinkingConfig outright (confirmed via a
+// live test), and that config is what keeps replies from getting truncated, so gemini-3.1-flash-lite is the only safe choice here.
+const MODEL = "gemini-3.1-flash-lite";
 const BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
 
 const TAGS = new Set(["interested", "not_interested", "question", "other"]);
