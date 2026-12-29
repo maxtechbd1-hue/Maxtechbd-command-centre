@@ -184,3 +184,4 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 .btn.ai:hover { background: var(--info-bg); }
 .draft-box { margin-top: 10px; }
 .draft-box textarea { width: 100%; min-height: 110px; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; resize: vertical; }
+.alerts .d.ai-reason { color: var(--violet); margin-top: 2px; }

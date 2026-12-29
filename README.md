@@ -71,6 +71,12 @@ The page reads these ranges (change them in `lib/sheets.ts` if you move things):
   (plus that campaign's offer/pain from the Sheet) to Gemini and shows a short suggested reply in an editable box -
   nothing is ever sent automatically; you still copy it or open it in Gmail yourself.
 - Without the key, the button is hidden and nothing else changes.
+- With the same key, two more things turn on automatically, both read-only and both grounded only in the numbers already on the
+  page (the prompts tell Gemini to leave a field empty rather than invent anything):
+  - **AI insights** (near "Needs your eyes"): up to 3 one-sentence campaign comparisons, a mailbox-priority note, and a one-line
+    "why this matters" under alerts that have one. Calls `/api/insights`, cached 10 minutes.
+  - **Reply triage**: each "to answer" reply gets a small AI tag (interested / not interested / has a question / other) with the
+    reason as a tooltip, and the list sorts interested/question first. Calls `/api/triage`, classified once per reply (cached by id).
 
 ## 6. Deploy to Vercel
 
@@ -87,10 +93,14 @@ Or with the CLI: `npx vercel` then `npx vercel --prod`.
 ```
 app/page.tsx, app/api/dashboard/route.ts, app/api/health/route.ts
 app/api/draft/route.ts        AI draft replies (Gemini)
+app/api/insights/route.ts     AI campaign/mailbox/alert insights (Gemini)
+app/api/triage/route.ts       AI reply triage (Gemini)
 components/Dashboard.tsx      the whole UI
 lib/data.ts                   merge, alerts, sync checks, cache
 lib/instantly.ts              Instantly API v2 calls
 lib/gemini.ts                 Gemini call for draft replies
+lib/insights.ts               Gemini call for campaign/mailbox/alert insights
+lib/triage.ts                 Gemini call for reply triage
 lib/sheets.ts, lib/google.ts  Sheets reading and parsing
 data/snapshot.*.json          demo data (8 Dec 2026)
 middleware.ts                 password gate

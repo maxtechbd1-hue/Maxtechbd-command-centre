@@ -132,6 +132,17 @@ export interface ReplyItem {
   interest: number | null; // Instantly AI interest: 1 positive, -1 negative, 0 neutral
 }
 
+export interface AiInsights {
+  bottlenecks: string[]; // up to 3 one-sentence campaign comparisons, grounded in real numbers
+  mailboxPriority: string; // which mailboxes matter most right now, or ""
+  alertReasons: Record<string, string>; // keyed by Alert.title
+}
+
+export interface Triage {
+  tag: "interested" | "not_interested" | "question" | "other";
+  reason: string;
+}
+
 export interface Pace {
   last7PerDay: number;
   daysLeft: number;

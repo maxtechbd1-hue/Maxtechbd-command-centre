@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import type { Alert, Campaign, Dashboard as Data, DriftCheck, FollowUp, Level, ReplyItem } from "@/lib/types";
+import type { AiInsights, Alert, Campaign, Dashboard as Data, DriftCheck, FollowUp, Level, ReplyItem, Triage } from "@/lib/types";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const when = (iso: string) =>
@@ -13,6 +13,12 @@ const STEP_COLORS = ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)"];
 function statusPill(status: string) {
   const cls = status === "ACTIVE" ? "good" : status === "COMPLETED" ? "mute" : status === "PAUSED" ? "warn" : status.startsWith("ACCOUNT") || status.includes("BOUNCE") ? "bad" : "mute";
   return <span className={`pill ${cls}`}>{status}</span>;
+}
+
+const TRIAGE_LABEL: Record<Triage["tag"], string> = { interested: "AI: interested", not_interested: "AI: not interested", question: "AI: has a question", other: "AI: other" };
+const TRIAGE_CLASS: Record<Triage["tag"], string> = { interested: "good", not_interested: "bad", question: "warn", other: "mute" };
+function triagePill(t: Triage) {
+  return <span className={`pill ${TRIAGE_CLASS[t.tag]}`} title={t.reason}>{TRIAGE_LABEL[t.tag]}</span>;
 }
 
 function fuPill(status: string) {
@@ -89,7 +95,7 @@ return (
 }
 
 /* ---------- Alerts + daily bars ---------- */
-function Alerts({ items }: { items: Alert[] }) {
+function Alerts({ items, reasons }: { items: Alert[]; reasons?: Record<string, string> }) {
   return (
     <div className="card">
       {items.length === 0 ? (
@@ -104,12 +110,37 @@ function Alerts({ items }: { items: Alert[] }) {
                   {a.title} {a.where && <span className="small">· {a.where}</span>}
                 </div>
                 <div className="d">{a.detail}</div>
+                {reasons?.[a.title] && <div className="d ai-reason">AI: {reasons[a.title]}</div>}
               </div>
             </li>
           ))}
         </ul>
       )}
     </div>
+  );
+}
+
+/* ---------- AI insights (bottlenecks + mailbox priority) ---------- */
+function AiInsightsCard({ data, loading, error }: { data: AiInsights | null; loading: boolean; error: string | null }) {
+  const hasContent = data && (data.bottlenecks.length > 0 || data.mailboxPriority);
+  return (
+    <section id="ai-insights">
+      <div className="sec-h"><h2>AI insights</h2><p>Gemini reading your live numbers - grounded in the data above, nothing invented</p></div>
+      <div className="card">
+        {loading && !data ? (
+          <div className="empty">Reading your data…</div>
+        ) : error && !data ? (
+          <div className="banner warn">AI insights failed: {error}</div>
+        ) : !hasContent ? (
+          <div className="empty">Nothing notable right now.</div>
+        ) : (
+          <>
+            {data!.bottlenecks.length > 0 && <ul className="insights">{data!.bottlenecks.map((t, i) => <li key={i}>{t}</li>)}</ul>}
+            {data!.mailboxPriority && <p style={{ marginTop: data!.bottlenecks.length ? 10 : 0 }}>{data!.mailboxPriority}</p>}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -169,6 +200,7 @@ function Replies({ d }: { d: Data }) {
   const [drafts, setDrafts] = useState<Record<string, string>>({});
   const [drafting, setDrafting] = useState<string | null>(null);
   const [draftErr, setDraftErr] = useState<Record<string, string>>({});
+  const [triage, setTriage] = useState<Record<string, Triage>>({});
   const isDone = (r: ReplyItem) => r.done || local.has(r.id);
   const genDraft = async (r: ReplyItem) => {
     setDrafting(r.id);
@@ -202,9 +234,39 @@ function Replies({ d }: { d: Data }) {
     }
   };
   const base = d.replies.filter((r) => (tab === "done" ? isDone(r) : !isDone(r) && (tab === "real" ? !r.auto : r.auto)));
-  const list = base.filter((r) => !q || `${r.fromEmail} ${r.fromName} ${r.subject} ${r.campaignCode}`.toLowerCase().includes(q.toLowerCase()));
   const real = d.replies.filter((r) => !isDone(r) && !r.auto), auto = d.replies.filter((r) => !isDone(r) && r.auto), done = d.replies.filter(isDone);
   const st = d.replyStats;
+  const untriaged = real.filter((r) => !triage[r.id]).map((r) => r.id).join(",");
+  useEffect(() => {
+    if (!d.aiConfigured || !untriaged) return;
+    const ids = new Set(untriaged.split(","));
+    const toTriage = real.filter((r) => ids.has(r.id)).slice(0, 40);
+    let stop = false;
+    void (async () => {
+      try {
+        const res = await fetch("/api/triage", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ items: toTriage.map((r) => ({ id: r.id, fromName: r.fromName, subject: r.subject, text: r.body })) }),
+        });
+        const j = (await res.json()) as { ok: boolean; results?: Record<string, Triage> };
+        if (!stop && j.ok && j.results) setTriage((p) => ({ ...p, ...j.results }));
+      } catch { /* triage is a nice-to-have; silently skip */ }
+    })();
+    return () => { stop = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [d.aiConfigured, untriaged]);
+  const TAG_RANK: Record<Triage["tag"], number> = { interested: 0, question: 1, other: 2, not_interested: 3 };
+  const list = base
+    .filter((r) => !q || `${r.fromEmail} ${r.fromName} ${r.subject} ${r.campaignCode}`.toLowerCase().includes(q.toLowerCase()))
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      if (tab !== "real") return a.i - b.i;
+      const ra = triage[a.r.id] ? TAG_RANK[triage[a.r.id].tag] : 1.5;
+      const rb = triage[b.r.id] ? TAG_RANK[triage[b.r.id].tag] : 1.5;
+      return ra !== rb ? ra - rb : a.i - b.i;
+    })
+    .map((x) => x.r);
   return (
     <section id="replies">
       <div className="sec-h"><h2>Replies inbox</h2><p>Latest {d.replies.length} received in Instantly · answer from Gmail, then press Done and it disappears</p></div>
@@ -231,6 +293,7 @@ function Replies({ d }: { d: Data }) {
                     {r.campaignCode && <span className="pill mute">{r.campaignCode}</span>}
                     {(r.interest ?? 0) > 0 && <span className="pill good">interested</span>}
                     {(r.interest ?? 0) < 0 && <span className="pill bad">not interested</span>}
+                    {triage[r.id] && triagePill(triage[r.id])}
                     <span className="small">{ago(r.at)}</span>
                     {!isDone(r)
                       ? <button className="btn done-btn" title="I have replied (or no reply needed). Hide this." onClick={(e) => { e.stopPropagation(); void mark(r, false); }}>Done</button>
@@ -542,6 +605,32 @@ export default function Dashboard({ initial }: { initial: Data }) {
 
   const [tick, setTick] = useState(0);
   const [fetchedAt, setFetchedAt] = useState(() => Date.now());
+  const [aiInsights, setAiInsights] = useState<AiInsights | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
+  const [aiErr, setAiErr] = useState<string | null>(null);
+
+  // Separate, much slower cadence than the 15s dashboard poll - an AI call is slow and costs a little, so it refreshes every 10 min instead.
+  useEffect(() => {
+    if (!d.aiConfigured) return;
+    let stop = false;
+    const load = async () => {
+      setAiLoading(true);
+      try {
+        const r = await fetch("/api/insights", { cache: "no-store" });
+        const j = (await r.json()) as { ok: boolean; insights?: AiInsights; error?: string };
+        if (stop) return;
+        if (j.ok && j.insights) { setAiInsights(j.insights); setAiErr(null); }
+        else setAiErr(j.error || "failed");
+      } catch (e) {
+        if (!stop) setAiErr(e instanceof Error ? e.message : "failed");
+      } finally {
+        if (!stop) setAiLoading(false);
+      }
+    };
+    void load();
+    const t = setInterval(load, 10 * 60_000);
+    return () => { stop = true; clearInterval(t); };
+  }, [d.aiConfigured]);
 
   const refresh = useCallback(async (fresh: boolean) => {
     setBusy(true);
@@ -609,13 +698,14 @@ export default function Dashboard({ initial }: { initial: Data }) {
           <div className="two">
             <div>
               <div className="sec-h" style={{ marginTop: 8 }}><h2>Needs your eyes</h2><p>{d.alerts.length} item{d.alerts.length === 1 ? "" : "s"}, most urgent first</p></div>
-              <Alerts items={d.alerts} />
+              <Alerts items={d.alerts} reasons={aiInsights?.alertReasons} />
             </div>
             <div>
               <div className="sec-h" style={{ marginTop: 8 }}><h2>Emails sent per day</h2><p>last 14 days, Dhaka time</p></div>
               <DailyBars d={d} />
             </div>
           </div>
+          {d.aiConfigured && <AiInsightsCard data={aiInsights} loading={aiLoading} error={aiErr} />}
         </section>
 
         <Replies d={d} />
