@@ -78,6 +78,17 @@ The page reads these ranges (change them in `lib/sheets.ts` if you move things):
   - **Reply triage**: each "to answer" reply gets a small AI tag (interested / not interested / has a question / other) with the
     reason as a tooltip, and the list sorts interested/question first. Calls `/api/triage`, classified once per reply (cached by id).
 
+## 5b. Assistant chat (optional, free, separate key)
+
+- Get a free key: [console.groq.com/keys](https://console.groq.com/keys).
+- Set `GROQ_API_KEY` in `.env.local` (and later in Vercel). Restart `npm run dev`.
+- A chat bubble appears bottom-right. It answers questions about the live dashboard (campaigns, replies, mailboxes,
+  alerts) in whichever language you write in, grounded only in the numbers already on the page - never invents a
+  number or name. It can also do exactly two things on request: trigger a sync (same as the Sync button) and mark one
+  named reply as done (same as the Done button). It cannot send emails, edit the Sheet directly, or touch a campaign -
+  the "never sends, edits or deletes" promise below still holds.
+- Without the key, the chat bubble doesn't appear and nothing else changes.
+
 ## 6. Deploy to Vercel
 
 1. Push this folder to a **private** Git repository (the data folder holds lead names; never public).
@@ -95,12 +106,15 @@ app/page.tsx, app/api/dashboard/route.ts, app/api/health/route.ts
 app/api/draft/route.ts        AI draft replies (Gemini)
 app/api/insights/route.ts     AI campaign/mailbox/alert insights (Gemini)
 app/api/triage/route.ts       AI reply triage (Gemini)
+app/api/assistant/route.ts    assistant chat + its two allowed actions (Groq)
 components/Dashboard.tsx      the whole UI
+components/Assistant.tsx      the assistant chat widget
 lib/data.ts                   merge, alerts, sync checks, cache
 lib/instantly.ts              Instantly API v2 calls
 lib/gemini.ts                 Gemini call for draft replies
 lib/insights.ts               Gemini call for campaign/mailbox/alert insights
 lib/triage.ts                 Gemini call for reply triage
+lib/groq.ts                   Groq call + tool definitions for the assistant chat
 lib/sheets.ts, lib/google.ts  Sheets reading and parsing
 data/snapshot.*.json          demo data (8 Dec 2026)
 middleware.ts                 password gate

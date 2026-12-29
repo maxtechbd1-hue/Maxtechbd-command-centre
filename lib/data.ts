@@ -1,5 +1,6 @@
 import { cfg, instantlyConfigured, sheetsConfigured } from "./config";
 import { geminiConfigured } from "./gemini";
+import { groqConfigured } from "./groq";
 import * as inst from "./instantly";
 import { fetchReplies } from "./replies";
 import { calcFollowups } from "./calc";
@@ -397,6 +398,7 @@ regions: buildRegions(campaigns),
     replyStats,
     pace: buildPace(capacity),
     aiConfigured: geminiConfigured(),
+    groqConfigured: groqConfigured(),
   };
 }
 

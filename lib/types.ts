@@ -179,4 +179,5 @@ export interface Dashboard {
   syncedAt: string | null; // last time the Sheet was updated from Instantly
   pace: Pace | null;
   aiConfigured: boolean; // GEMINI_API_KEY set - shows the "Draft with AI" button on replies
+  groqConfigured: boolean; // GROQ_API_KEY set - shows the chat assistant
 }

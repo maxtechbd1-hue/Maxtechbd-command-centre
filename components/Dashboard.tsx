@@ -2,6 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import type { AiInsights, Alert, Campaign, Dashboard as Data, DriftCheck, FollowUp, Level, ReplyItem, Triage } from "@/lib/types";
+import Assistant from "./Assistant";
 
 const fmt = (n: number) => n.toLocaleString("en-GB");
 const when = (iso: string) =>
@@ -308,7 +309,7 @@ function Replies({ d }: { d: Data }) {
                       <a className="btn" href={uniboxLink(r)} target="_blank" rel="noreferrer">Open in Unibox</a>
                       <button className="btn" onClick={() => void navigator.clipboard?.writeText(r.fromEmail)}>Copy email</button>
                       {d.aiConfigured && (
-                        <button className="btn ai" disabled={drafting === r.id} onClick={() => void genDraft(r)}>
+                        <button className={`btn ai ${drafting === r.id ? "loading" : ""}`} disabled={drafting === r.id} onClick={() => void genDraft(r)}>
                           {drafting === r.id ? "Drafting…" : drafts[r.id] ? "Redraft with AI" : "Draft with AI"}
                         </button>
                       )}
@@ -403,7 +404,7 @@ function Campaigns({ d }: { d: Data }) {
           <button key={s} className="chip" aria-pressed={seg === s} onClick={() => setSeg(s)}>{s === "ALL" ? "All segments" : s}</button>
         ))}
       </div>
-      <div className="card tbl-wrap">
+      <div className="card tbl-wrap mobile-cards">
         <table>
           <thead>
             <tr>
@@ -418,19 +419,19 @@ function Campaigns({ d }: { d: Data }) {
               return (
                 <Fragment key={c.code}>
                   <tr className="row" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : c.code)}>
-                    <td>
+                    <td data-label="Campaign">
                       <div className="code">{c.code}</div>
                       <div className="seg"><span className="dot" style={{ background: SEG_COLOR(c.segment) }} />{c.segment}</div>
                     </td>
-                    <td>{statusPill(c.status)}</td>
-                    <td className="num">{fmt(c.leads)}{c.started !== null && <div className="small">{c.started} started</div>}</td>
-                    <td className="num">{fmt(c.sent)}</td>
-                    <td><Steps c={c} /></td>
-                    <td className="num">{c.replies}<div className="small">{c.replyRate}%{c.autoReplies ? ` · +${c.autoReplies} auto` : ""}</div></td>
-                    <td className="num"><span className={bounceBad ? "bad-t" : ""}>{c.bounces}</span><div className="small">{c.bounceRate}%</div></td>
-                    <td className="num">{c.scoreAvg ?? "-"}</td>
-                    <td className="num">{c.followupsToGo === null ? "-" : c.followupsToGo === 0 ? "0" : `~${fmt(c.followupsToGo)}`}</td>
-                    <td className="nextc">{c.nextAction}</td>
+                    <td data-label="Status">{statusPill(c.status)}</td>
+                    <td className="num" data-label="Leads">{fmt(c.leads)}{c.started !== null && <div className="small">{c.started} started</div>}</td>
+                    <td className="num" data-label="Sent">{fmt(c.sent)}</td>
+                    <td data-label="Per step"><Steps c={c} /></td>
+                    <td className="num" data-label="Replies">{c.replies}<div className="small">{c.replyRate}%{c.autoReplies ? ` · +${c.autoReplies} auto` : ""}</div></td>
+                    <td className="num" data-label="Bounces"><span className={bounceBad ? "bad-t" : ""}>{c.bounces}</span><div className="small">{c.bounceRate}%</div></td>
+                    <td className="num" data-label="Avg ICP">{c.scoreAvg ?? "-"}</td>
+                    <td className="num" data-label="To go">{c.followupsToGo === null ? "-" : c.followupsToGo === 0 ? "0" : `~${fmt(c.followupsToGo)}`}</td>
+                    <td className="nextc" data-label="Next action">{c.nextAction}</td>
                   </tr>
                   {isOpen && (
                     <tr className="detail"><td colSpan={10}><CampaignDetail c={c} /></td></tr>
@@ -519,12 +520,15 @@ function Pipeline({ d }: { d: Data }) {
           ))}
         </div>
         {byCamp.length > 0 && (
-          <div className="tbl-wrap" style={{ marginTop: 14 }}>
+          <div className="tbl-wrap mobile-cards" style={{ marginTop: 14 }}>
             <table>
               <thead><tr><th>Campaign</th>{entries.map(([k]) => <th className="num" key={k}>{k.charAt(0) + k.slice(1).toLowerCase()}</th>)}</tr></thead>
               <tbody>
                 {byCamp.map(([camp, m]) => (
-                  <tr key={camp}><td className="code">{camp}</td>{entries.map(([k]) => <td className="num" key={k}>{m[k] ?? 0}</td>)}</tr>
+                  <tr key={camp}>
+                    <td className="code" data-label="Campaign">{camp}</td>
+                    {entries.map(([k]) => <td className="num" key={k} data-label={k.charAt(0) + k.slice(1).toLowerCase()}>{m[k] ?? 0}</td>)}
+                  </tr>
                 ))}
               </tbody>
             </table>
@@ -565,7 +569,7 @@ function SyncHealth({ d }: { d: Data }) {
           <div><span>Checked</span><b>{when(d.generatedAt)} Dhaka</b></div>
           {live && <div><span>Mismatches</span>{problems.length ? <span className="pill warn">{problems.length}</span> : <span className="pill good">None</span>}</div>}
         </div>
-        <div className="card tbl-wrap">
+        <div className="card tbl-wrap mobile-cards">
           {!live ? (
             <div className="empty">Checks run only when Instantly is connected. Add <code>INSTANTLY_API_KEY</code> to compare status, leads, sent count and campaign names.</div>
           ) : (
@@ -575,8 +579,8 @@ function SyncHealth({ d }: { d: Data }) {
                 <tbody>
                   {list.map((x, i) => (
                     <tr key={i}>
-                      <td className="code">{x.campaign}</td><td>{x.check}</td><td className="num">{x.sheet}</td><td className="num">{x.instantly}</td>
-                      <td>{x.level === "ok" ? <span className="ok-t">✓ match</span> : <span className="warn-t">! {x.note || "differs"}</span>}</td>
+                      <td className="code" data-label="Campaign">{x.campaign}</td><td data-label="Check">{x.check}</td><td className="num" data-label="Sheet">{x.sheet}</td><td className="num" data-label="Instantly">{x.instantly}</td>
+                      <td data-label="Result">{x.level === "ok" ? <span className="ok-t">✓ match</span> : <span className="warn-t">! {x.note || "differs"}</span>}</td>
                     </tr>
                   ))}
                   {list.length === 0 && <tr><td colSpan={5} className="empty">Everything matches.</td></tr>}
@@ -594,6 +598,35 @@ function SyncHealth({ d }: { d: Data }) {
       )}
     </section>
   );
+}
+
+const NAV_SECTIONS = [
+  { id: "today", label: "Today" },
+  { id: "replies", label: "Replies" },
+  { id: "campaigns", label: "Campaigns" },
+  { id: "followups", label: "Follow-ups" },
+  { id: "pipeline", label: "Pipeline" },
+  { id: "sync", label: "Sync" },
+];
+
+/** Highlights the nav link for whichever section is currently nearest the top of the viewport. */
+function useActiveSection(ids: string[]) {
+  const [active, setActive] = useState(ids[0]);
+  useEffect(() => {
+    const onScroll = () => {
+      let current = ids[0];
+      for (const id of ids) {
+        const el = document.getElementById(id);
+        if (el && el.getBoundingClientRect().top <= 90) current = id;
+      }
+      setActive(current);
+    };
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  return active;
 }
 
 /* ---------- Shell ---------- */
@@ -661,6 +694,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
   const ins = d.sources.instantly;
   const sh = d.sources.sheets;
   const demo = !(ins.mode === "live" && sh.mode === "live");
+  const activeSection = useActiveSection(NAV_SECTIONS.map((s) => s.id));
 
   return (
     <>
@@ -668,13 +702,15 @@ export default function Dashboard({ initial }: { initial: Data }) {
         <div className="top-in">
           <div className="brand">MaxTech Command Center<small>Instantly + Google Sheets</small></div>
           <nav className="nav">
-            <a href="#today">Today</a><a href="#replies">Replies</a><a href="#campaigns">Campaigns</a><a href="#followups">Follow-ups</a><a href="#pipeline">Pipeline</a><a href="#sync">Sync</a>
+            {NAV_SECTIONS.map((s) => (
+              <a key={s.id} href={`#${s.id}`} className={activeSection === s.id ? "active" : ""}>{s.label}</a>
+            ))}
           </nav>
           <div className="spacer" />
           <span className={`pill ${ins.mode === "live" ? "good" : ins.configured ? "bad" : "info"}`}>Instantly: {ins.mode === "live" ? "live" : ins.configured ? "error" : "not connected"}</span>
           <span className={`pill ${sh.ok ? "good" : sh.configured ? "bad" : "info"}`}>Sheets: {sh.ok ? "live" : sh.configured ? "error" : "not connected"}</span>
           <span className="upd"><i className={`live ${err ? "off" : ""}`} />{err ? "offline" : `Updated ${secs}s ago`} · {when(d.generatedAt)} Dhaka</span>
-          <button className="btn" disabled={busy} onClick={() => void refresh(true)}>{busy ? "Refreshing…" : "Refresh"}</button>
+          <button className={`btn ${busy ? "loading" : ""}`} disabled={busy} onClick={() => void refresh(true)}>{busy ? "Refreshing…" : "Refresh"}</button>
           <label className="small" style={{ display: "flex", gap: 6, alignItems: "center" }}>
             <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> Auto (15s)
           </label>
@@ -725,6 +761,7 @@ export default function Dashboard({ initial }: { initial: Data }) {
           Read-only: this page never sends, edits or deletes anything in Instantly or in your Sheets. Data refreshes every 15 seconds (Instantly 10 s, Sheets 30 s, replies 20 s). Open <code>/api/health</code> to test each connection.
         </p>
       </main>
+      {d.groqConfigured && <Assistant />}
     </>
   );
 }
