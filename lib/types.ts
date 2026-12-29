@@ -167,4 +167,5 @@ export interface Dashboard {
   replyStats: { real: number; auto: number; unreadReal: number; positive: number; last24h: number; done: number };
   syncedAt: string | null; // last time the Sheet was updated from Instantly
   pace: Pace | null;
+  aiConfigured: boolean; // GEMINI_API_KEY set - shows the "Draft with AI" button on replies
 }

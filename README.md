@@ -3,6 +3,7 @@
 One page that shows Instantly and your Google Sheets together: campaigns, ICP scores, pain points,
 Email 1 to 4, follow-ups, lead pipeline, daily sends, the monthly email limit, and a check that
 Instantly and the Sheet agree. It is **read-only**: it never sends, edits or deletes anything.
+An optional free Gemini key adds an AI-drafted reply suggestion you review and send yourself.
 
 Stack: Next.js 15 (App Router) + TypeScript, no UI library, no database. Deploys to Vercel as is.
 
@@ -62,7 +63,16 @@ The page reads these ranges (change them in `lib/sheets.ts` if you move things):
   stopped campaigns, inactive mailboxes, owner decisions and to-dos from the FOLLOW-UPS tab.
 - Data is cached 45 seconds on the server and refreshed every 60 seconds in the browser.
 
-## 5. Deploy to Vercel
+## 5. AI draft replies (optional, free)
+
+- Get a free key: [aistudio.google.com](https://aistudio.google.com) > Get API key (the Gemini Flash free tier is enough for this volume).
+- Set `GEMINI_API_KEY` in `.env.local` (and later in Vercel). Restart `npm run dev`.
+- A **"Draft with AI"** button appears when you open a reply. It calls `/api/draft`, which sends the lead's message
+  (plus that campaign's offer/pain from the Sheet) to Gemini and shows a short suggested reply in an editable box -
+  nothing is ever sent automatically; you still copy it or open it in Gmail yourself.
+- Without the key, the button is hidden and nothing else changes.
+
+## 6. Deploy to Vercel
 
 1. Push this folder to a **private** Git repository (the data folder holds lead names; never public).
 2. Vercel > Add New Project > import it. Framework is detected automatically.
@@ -72,19 +82,21 @@ The page reads these ranges (change them in `lib/sheets.ts` if you move things):
 
 Or with the CLI: `npx vercel` then `npx vercel --prod`.
 
-## 6. Files
+## 7. Files
 
 ```
 app/page.tsx, app/api/dashboard/route.ts, app/api/health/route.ts
+app/api/draft/route.ts        AI draft replies (Gemini)
 components/Dashboard.tsx      the whole UI
 lib/data.ts                   merge, alerts, sync checks, cache
 lib/instantly.ts              Instantly API v2 calls
+lib/gemini.ts                 Gemini call for draft replies
 lib/sheets.ts, lib/google.ts  Sheets reading and parsing
 data/snapshot.*.json          demo data (8 Dec 2026)
 middleware.ts                 password gate
 ```
 
-## 7. Known limits
+## 8. Known limits
 
 - Live Instantly and Sheets calls were tested on 8 Dec 2026. Daily sends, per-step counts and mailbox
   health are best effort: if one fails or has a different shape, the page hides that block and keeps the rest.

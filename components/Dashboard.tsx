@@ -141,10 +141,11 @@ function DailyBars({ d }: { d: Data }) {
 
 /* ---------- Replies inbox ---------- */
 const enc = encodeURIComponent;
-const gmailLink = (r: ReplyItem) => {
+const gmailLink = (r: ReplyItem, draft?: string) => {
   const first = (r.fromName.split(/[ ,]+/).filter(Boolean).pop() && !r.fromName.includes(",") ? r.fromName.split(" ")[0] : r.fromName.split(",").pop()?.trim().split(" ")[0]) || "there";
   const su = /^re:/i.test(r.subject) ? r.subject : `Re: ${r.subject}`;
-  return `https://mail.google.com/mail/?authuser=info%40getmaxtechbd.com&view=cm&fs=1&to=${enc(r.fromEmail)}&su=${enc(su)}&body=${enc(`Hi ${first},\n\n\n`)}`;
+  const body = draft || `Hi ${first},\n\n\n`;
+  return `https://mail.google.com/mail/?authuser=info%40getmaxtechbd.com&view=cm&fs=1&to=${enc(r.fromEmail)}&su=${enc(su)}&body=${enc(body)}`;
 };
 const uniboxLink = (r: ReplyItem) => `https://app.instantly.ai/app/unibox/${r.threadId}`;
 const ago = (iso: string) => {
@@ -165,7 +166,29 @@ function Replies({ d }: { d: Data }) {
   const [q, setQ] = useState("");
   const [local, saveLocal] = useDoneLocal();
   const [note, setNote] = useState("");
+  const [drafts, setDrafts] = useState<Record<string, string>>({});
+  const [drafting, setDrafting] = useState<string | null>(null);
+  const [draftErr, setDraftErr] = useState<Record<string, string>>({});
   const isDone = (r: ReplyItem) => r.done || local.has(r.id);
+  const genDraft = async (r: ReplyItem) => {
+    setDrafting(r.id);
+    setDraftErr((e) => ({ ...e, [r.id]: "" }));
+    try {
+      const c = d.campaigns.find((c) => c.code === r.campaignCode);
+      const res = await fetch("/api/draft", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ fromName: r.fromName, subject: r.subject, text: r.body, offer: c?.offer, pain: c?.pain }),
+      });
+      const j = (await res.json()) as { ok: boolean; draft?: string; error?: string };
+      if (!j.ok || !j.draft) throw new Error(j.error || "no draft returned");
+      setDrafts((p) => ({ ...p, [r.id]: j.draft! }));
+    } catch (e) {
+      setDraftErr((p) => ({ ...p, [r.id]: e instanceof Error ? e.message.slice(0, 140) : "failed" }));
+    } finally {
+      setDrafting(null);
+    }
+  };
   const mark = async (r: ReplyItem, undo: boolean) => {
     const n = new Set(local); if (undo) n.delete(r.id); else n.add(r.id); saveLocal(n); // hide / show at once
     setOpen(null);
@@ -218,11 +241,29 @@ function Replies({ d }: { d: Data }) {
                   <div className="in-body">
                     <pre>{r.body || "(empty)"}</pre>
                     <div className="in-actions">
-                      <a className="btn primary" href={gmailLink(r)} target="_blank" rel="noreferrer">Reply in Gmail</a>
+                      <a className="btn primary" href={gmailLink(r, drafts[r.id])} target="_blank" rel="noreferrer">Reply in Gmail</a>
                       <a className="btn" href={uniboxLink(r)} target="_blank" rel="noreferrer">Open in Unibox</a>
                       <button className="btn" onClick={() => void navigator.clipboard?.writeText(r.fromEmail)}>Copy email</button>
+                      {d.aiConfigured && (
+                        <button className="btn ai" disabled={drafting === r.id} onClick={() => void genDraft(r)}>
+                          {drafting === r.id ? "Drafting…" : drafts[r.id] ? "Redraft with AI" : "Draft with AI"}
+                        </button>
+                      )}
                       {!isDone(r) && <button className="btn done-btn" onClick={() => void mark(r, false)}>Done, I replied</button>}
                     </div>
+                    {draftErr[r.id] && <div className="banner warn" style={{ marginTop: 8 }}>Draft failed: {draftErr[r.id]}</div>}
+                    {drafts[r.id] && (
+                      <div className="draft-box">
+                        <textarea
+                          value={drafts[r.id]}
+                          onChange={(e) => setDrafts((p) => ({ ...p, [r.id]: e.target.value }))}
+                        />
+                        <div className="in-actions" style={{ marginTop: 6 }}>
+                          <button className="btn" onClick={() => void navigator.clipboard?.writeText(drafts[r.id])}>Copy draft</button>
+                          <a className="btn primary" href={gmailLink(r, drafts[r.id])} target="_blank" rel="noreferrer">Open in Gmail with this draft</a>
+                        </div>
+                      </div>
+                    )}
                   </div>
                 )}
               </li>

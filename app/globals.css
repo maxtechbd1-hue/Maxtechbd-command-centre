@@ -179,3 +179,8 @@ a.btn { text-decoration: none; color: inherit; display: inline-block; }
 
 .btn.done-btn { border-color: var(--good); color: var(--good); font-weight: 700; }
 .btn.done-btn:hover { background: var(--good-bg); }
+
+.btn.ai { border-color: var(--violet); color: var(--violet); }
+.btn.ai:hover { background: var(--info-bg); }
+.draft-box { margin-top: 10px; }
+.draft-box textarea { width: 100%; min-height: 110px; font: inherit; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); color: inherit; resize: vertical; }

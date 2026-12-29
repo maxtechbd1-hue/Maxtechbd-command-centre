@@ -1,4 +1,5 @@
 import { cfg, instantlyConfigured, sheetsConfigured } from "./config";
+import { geminiConfigured } from "./gemini";
 import * as inst from "./instantly";
 import { fetchReplies } from "./replies";
 import { calcFollowups } from "./calc";
@@ -395,6 +396,7 @@ regions: buildRegions(campaigns),
     replies: inbox,
     replyStats,
     pace: buildPace(capacity),
+    aiConfigured: geminiConfigured(),
   };
 }
 
